@@ -21,6 +21,7 @@ import {
 import { completeAccountLink } from './linkFlow.js';
 import { registerMigrationRoutes, renderLinkBannerHtml, linkConflictUrl } from './migration.js';
 import { isNeedsMappingError, mappingStudioUrl } from './mappingStudio.js';
+import { resolveAccountsOrigin } from './accountsOrigin.js';
 
 export type JitResult = {
   localUserId: string;
@@ -99,10 +100,9 @@ export function createSuiteOidcRouter(opts: SuiteOidcAdapterOptions): Router {
     opts.appDisplayName || APP_DISPLAY[opts.config.appKey] || opts.config.appKey;
   const defaultTenantId =
     opts.defaultTenantId || `tenant_demo_${opts.config.appKey}`;
-  const accountsOrigin =
-    opts.accountsOrigin ||
-    process.env.ACCOUNTS_ORIGIN ||
-    'http://localhost:9101';
+  const accountsOrigin = resolveAccountsOrigin({
+    accountsOrigin: opts.accountsOrigin,
+  });
   const localAuth = opts.localAuth ?? createInMemoryLocalAuthStore(opts.config.appKey);
   if (mode === 'suite') {
     seedDemoLocalUser(localAuth, opts.config.appKey, defaultTenantId);
