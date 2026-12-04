@@ -60,6 +60,7 @@ export async function fetchPairDecision(input: PairGateInput): Promise<PairDecis
   if (!base || !input.orgId) return { enabled: false, policy: 'off' };
   const token =
     input.serviceToken ||
+    process.env.RENVERSE_CONNECT_SERVICE_TOKEN ||
     process.env.CONNECT_SERVICE_TOKEN ||
     process.env.RENVERSE_CONNECT_TOKEN ||
     'dev-connect-token';

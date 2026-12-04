@@ -4,11 +4,13 @@ import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { PageTransition } from '../components/animation/PageTransition.tsx';
 import { RenverseLinkBanner } from '../components/auth/RenverseLinkBanner.tsx';
+import { useIssaAvailable } from '../components/IssaAppPanel.tsx';
+import { issaBase, issaHeaders } from '../lib/issa.ts';
 import {
   LayoutDashboard, ShoppingCart, Package, Users, UserCog, Warehouse,
   Truck, Activity, BarChart3, Settings, RefreshCw, ClipboardList,
   LogOut, ChevronLeft, ChevronRight, ChevronDown, Menu, X, Scan, MonitorSmartphone,
-  Phone,
+  Phone, Sparkles,
 } from 'lucide-react';
 import { useAuthStore, type AuthUser } from '../store/authStore.ts';
 import { cn } from '../utils/cn.ts';
@@ -46,6 +48,7 @@ const navItems: NavItemDef[] = [
   { href: '/app/dashboard', icon: LayoutDashboard, labelKey: 'nav.dashboard', exact: true },
   { href: '/app/dispatch', icon: Activity, labelKey: 'nav.dispatch', permission: 'dashboard:supervisor' },
   { href: '/scan', icon: Scan, labelKey: 'nav.scanApp', permission: 'scan:operate' },
+  { href: '/app/issa', icon: Sparkles, labelKey: 'nav.issa' },
   { href: '/app/orders', icon: ShoppingCart, labelKey: 'nav.orders', permission: 'orders:view' },
   { href: '/app/products', icon: Package, labelKey: 'nav.products', permission: 'products:view' },
   { href: '/app/clients', icon: Users, labelKey: 'nav.clients', permission: 'clients:view' },
@@ -276,6 +279,7 @@ export function AppLayout() {
   const canManageUsers = usePermission('users:manage');
   const canViewSuperDash = usePermission('dashboard:supervisor');
   const canViewDevices = usePermission('devices:view');
+  const issaAvailable = useIssaAvailable(issaBase, issaHeaders);
 
   const permissionMap: Record<string, boolean> = {
     'dashboard:supervisor': canViewSuperDash,
@@ -305,6 +309,7 @@ export function AppLayout() {
 
   const filteredNavItems = navItems
     .filter((item) => !item.permission || permissionMap[item.permission])
+    .filter((item) => item.href !== '/app/issa' || issaAvailable)
     .map((item) => ({ ...item, label: t(item.labelKey) }));
 
   const SidebarContent = () => (

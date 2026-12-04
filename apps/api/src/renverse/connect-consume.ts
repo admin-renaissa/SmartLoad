@@ -84,6 +84,7 @@ async function writeLocalIdMap(
 export function connectClientFromEnv() {
   const baseUrl = process.env.RENVERSE_CONNECT_URL || '';
   const serviceToken =
+    process.env.RENVERSE_CONNECT_SERVICE_TOKEN ||
     process.env.CONNECT_SERVICE_TOKEN ||
     process.env.RENVERSE_CONNECT_TOKEN ||
     'dev-connect-token';
@@ -93,6 +94,7 @@ export function connectClientFromEnv() {
 
 export function connectServiceToken(): string {
   return (
+    process.env.RENVERSE_CONNECT_SERVICE_TOKEN ||
     process.env.CONNECT_SERVICE_TOKEN ||
     process.env.RENVERSE_CONNECT_TOKEN ||
     'dev-connect-token'

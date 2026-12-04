@@ -37,6 +37,8 @@ const ScannerDevicesPage = lazy(() => import('./pages/devices/ScannerDevicesPage
 const DeviceDetailPage = lazy(() => import('./pages/devices/DeviceDetailPage.tsx'));
 const PODListPage = lazy(() => import('./pages/pod/PODListPage.tsx'));
 
+const IssaPage = lazy(() => import('./pages/IssaPage.tsx'));
+
 // Scan pages (full-screen, no layout)
 const ScanSessionSelectPage = lazy(() => import('./pages/scan/ScanSessionSelectPage.tsx'));
 const ActiveScanPage = lazy(() => import('./pages/scan/ActiveScanPage.tsx'));
@@ -78,6 +80,7 @@ export default function App() {
           <Route path="/app" element={<ProtectedRoute><AppLayout /></ProtectedRoute>}>
             <Route index element={<Navigate to="/app/dashboard" replace />} />
             <Route path="dashboard" element={<DashboardPage />} />
+            <Route path="issa" element={<IssaPage />} />
             <Route path="orders" element={<OrderListPage />} />
             <Route path="orders/new" element={<CreateOrderPage />} />
             <Route path="orders/:id" element={<OrderDetailPage />} />

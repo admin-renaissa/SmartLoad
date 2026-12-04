@@ -4,6 +4,8 @@
  *
  * SMARTLOAD_TALLY_MODE=onprem (default) — Tally bridge stays on-prem.
  */
+import { Readable } from 'node:stream';
+import { appChat, appChatHubUrl, identityTokenFrom } from './issa-app-chat.js';
 import type { FastifyPluginAsync } from 'fastify';
 import { emitPodConfirmed } from './emit-pod-confirmed.js';
 import { emitLeadCaptured } from './emit-lead-captured.js';
@@ -261,7 +263,7 @@ export const renverseRoutes: FastifyPluginAsync = async (fastify) => {
     }
   });
 
-  function connectAuthOk((req: { headers: Record<string, unknown> }): boolean {
+  function connectAuthOk(req: { headers: Record<string, unknown> }): boolean {
     const auth = String(req.headers.authorization || '');
     const presented = auth.startsWith('Bearer ') ? auth.slice(7) : String(req.headers['x-connect-token'] || '');
     return isConnectServiceAuthorized(presented);
@@ -299,6 +301,32 @@ export const renverseRoutes: FastifyPluginAsync = async (fastify) => {
     }
     const result = await consumePendingEvents(prisma);
     return reply.send({ ok: true, ...result });
+  });
+
+  // In-app ISSA (RenVerse contracts/issa/in-app.md). Off unless RENVERSE_ISSA_IN_APP=true.
+  fastify.route({
+    method: ['GET', 'POST', 'DELETE'],
+    url: '/renverse/issa-chat/*',
+    preHandler: (fastify as any).requireAuth,
+    handler: async (req, reply) => {
+      if (req.method !== 'GET' && req.headers['x-issa-chat'] !== '1') {
+        return reply.code(403).send({ code: 'csrf', message: 'missing x-issa-chat header' });
+      }
+      const local = await (fastify as any).prisma?.user.findUnique({ where: { id: (req as any).user?.userId }, select: { renverseSub: true } });
+      const out = await appChat(
+        { hubUrl: appChatHubUrl(), appKey: 'smartload', personaId: 'smartload.ops_assistant' },
+        {
+          method: req.method,
+          path: `/${(req.params as { '*': string })['*']}`,
+          body: req.body,
+          token: identityTokenFrom({ headers: req.headers }),
+          expectedSub: local?.renverseSub,
+          accept: req.headers.accept,
+        },
+      );
+      reply.code(out.status).header('content-type', out.headers.get('content-type') || 'application/json').header('cache-control', 'no-store');
+      return reply.send(out.body ? Readable.fromWeb(out.body as never) : '');
+    },
   });
 
   fastify.post('/renverse/link/start', {
