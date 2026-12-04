@@ -57,6 +57,7 @@ export default defineConfig(({ mode }) => {
     port: 3000,
     proxy: {
       '/api': { target: apiOrigin, changeOrigin: true },
+      '/renverse': { target: apiOrigin, changeOrigin: true },
       '/socket.io': { target: apiOrigin, ws: true, changeOrigin: true },
     },
   },
