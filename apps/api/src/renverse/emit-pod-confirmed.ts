@@ -75,7 +75,11 @@ export async function emitPodConfirmed(
 
   const connectUrl =
     process.env.RENVERSE_CONNECT_URL || 'http://localhost:9110';
-  const token = process.env.CONNECT_SERVICE_TOKEN || 'dev-connect-token';
+  const token =
+    process.env.RENVERSE_CONNECT_SERVICE_TOKEN ||
+    process.env.CONNECT_SERVICE_TOKEN ||
+    process.env.RENVERSE_CONNECT_TOKEN ||
+    'dev-connect-token';
   const eventPayload = {
     shipmentId: payload.shipmentId,
     confirmedAt: payload.confirmedAt || new Date().toISOString(),

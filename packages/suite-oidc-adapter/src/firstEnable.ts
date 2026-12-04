@@ -13,7 +13,10 @@ const identityBase =
 const connectBase =
   process.env.RENVERSE_CONNECT_URL || 'http://localhost:9110';
 const connectToken =
-  process.env.CONNECT_SERVICE_TOKEN || 'dev-connect-token';
+  process.env.RENVERSE_CONNECT_SERVICE_TOKEN ||
+  process.env.CONNECT_SERVICE_TOKEN ||
+  process.env.RENVERSE_CONNECT_TOKEN ||
+  'dev-connect-token';
 
 /**
  * Missing AppLink is no longer a silent create. Callers redirect to
