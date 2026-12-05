@@ -124,7 +124,7 @@ export const renverseRoutes: FastifyPluginAsync = async (fastify) => {
       runFirstEnable: adapter.runFirstEnable,
       isFlagEnabled: auth.isFlagEnabled,
       createIssaToolRouter,
-      hasAddon: auth.hasAddon,
+      hasAddon: auth.hasAddon as (c: any, k: string) => boolean,
     };
   } catch (e) {
     fastify.log.warn(
@@ -607,7 +607,7 @@ export const renverseRoutes: FastifyPluginAsync = async (fastify) => {
 
   const expressRouter = pkgs.createSuiteOidcRouter({
     config: oidcConfig,
-    resolveTenantCutover: async (req) => {
+    resolveTenantCutover: async (req: any) => {
       const orgId =
         typeof req.query.orgId === 'string' ? req.query.orgId.trim() : '';
       const probeOrg = orgId || readCookie(req as any, 'smartload_org_id') || '';

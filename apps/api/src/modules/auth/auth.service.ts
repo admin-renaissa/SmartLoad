@@ -135,7 +135,7 @@ export class AuthService {
       data: { lastLoginAt: new Date() },
     });
 
-    const { accessToken, refreshToken } = this.issueTokens(user);
+    const { accessToken, refreshToken } = await this.issueTokens(user);
     await this.persistRefreshSession(user.id, refreshToken);
 
     return {
@@ -192,7 +192,7 @@ export class AuthService {
       data: { lastLoginAt: new Date() },
     });
 
-    const { accessToken, refreshToken } = this.issueTokens(user);
+    const { accessToken, refreshToken } = await this.issueTokens(user);
     await this.persistRefreshSession(user.id, refreshToken);
 
     return {

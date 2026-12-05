@@ -241,7 +241,7 @@ export function createPrismaTenancyStore(prisma: {
       email: string;
       renverseSub?: string | null;
     } | null>;
-    findMany: (args: unknown) => Promise<Array<{ id: string; renverseSub?: string | null }>>;
+    findMany: (args: unknown) => Promise<Array<{ id: string; email: string; renverseSub?: string | null }>>;
     create: (args: unknown) => Promise<{ id: string }>;
     update: (args: unknown) => Promise<unknown>;
   };

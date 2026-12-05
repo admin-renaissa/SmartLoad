@@ -14,7 +14,7 @@ const ctx = (orgId: string): ToolCallContext =>
     correlationId: 'c1',
     dryRun: false,
     arguments: {},
-  }) as ToolCallContext;
+  }) as unknown as ToolCallContext;
 
 test('persona constant', () => {
   assert.equal(SMARTLOAD_ISSA_PERSONA, 'smartload.ops_assistant');
@@ -48,8 +48,8 @@ test('shipment.get IDOR across org', async () => {
     getPod: async () => null,
   });
   await assert.rejects(
-    () => handlers['smartload.shipment.get']({ shipmentId: 'po1' }, ctx('org_1')),
-    (e: Error & { status?: number }) => e.status === 403,
+    async () => handlers['smartload.shipment.get']({ shipmentId: 'po1' }, ctx('org_1')),
+    (e: unknown) => (e as { status?: number }).status === 403,
   );
 });
 

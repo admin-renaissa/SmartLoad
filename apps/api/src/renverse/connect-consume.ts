@@ -209,7 +209,7 @@ export async function applyMembershipChanged(
 export async function applyOrgMigrationCutover(
   prisma: SmartloadPrisma,
   envelope: EventEnvelope,
-): Promise<{ action: string }> {
+): Promise<{ action: string; at?: string }> {
   if (await alreadyProcessed(prisma, envelope.id)) return { action: 'duplicate' };
   const payload = envelope.payload as { suiteCutoverAt?: string };
   const at = payload.suiteCutoverAt || new Date().toISOString();

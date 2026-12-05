@@ -117,7 +117,7 @@ const orgContextPluginImpl: FastifyPluginAsync = async (fastify) => {
           .split(',')
           .map((s) => s.trim())
           .filter(Boolean),
-      } as AccessTokenClaims;
+      } as unknown as AccessTokenClaims;
       const gate = requireSmartloadAddon(claims);
       if (!gate.ok) {
         return reply.code(403).send({

@@ -45,7 +45,7 @@ test('ensureOrgAndMembership does not auto-create a company', async () => {
     roles: ['org_admin'],
     apps: [],
     addons: ['smartload'],
-  } as AccessTokenClaims;
+  } as unknown as AccessTokenClaims;
   const pending = await ensureOrgAndMembership(store, claims);
   assert.equal(pending.localUserId, 'pending_sub_1');
   assert.equal(pending.localTenantId, '');
@@ -61,7 +61,7 @@ test('provision then JIT binds the named company', async () => {
     roles: ['org_admin'],
     apps: [],
     addons: ['smartload'],
-  } as AccessTokenClaims;
+  } as unknown as AccessTokenClaims;
   const org = await provisionOrgForSuite(store, {
     orgId: 'org_demo',
     organizationName: 'Acme Freight',

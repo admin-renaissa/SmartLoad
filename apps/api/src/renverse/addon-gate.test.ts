@@ -17,7 +17,7 @@ test('requireSmartloadAddon allows when addons includes smartload', () => {
   const r = requireSmartloadAddon({
     ...base,
     addons: ['smartload'],
-  } as AccessTokenClaims);
+  } as unknown as AccessTokenClaims);
   assert.equal(r.ok, true);
 });
 
@@ -26,7 +26,7 @@ test('requireSmartloadAddon denies without addon', () => {
     ...base,
     apps: ['renbooks'],
     addons: [],
-  } as AccessTokenClaims);
+  } as unknown as AccessTokenClaims);
   assert.equal(r.ok, false);
   if (!r.ok) {
     assert.equal(r.code, ADDON_NOT_ENABLED);
@@ -39,7 +39,7 @@ test('requireSmartloadAddon denies apps[] smartload without addons[]', () => {
     ...base,
     apps: ['smartload'],
     addons: [],
-  } as AccessTokenClaims);
+  } as unknown as AccessTokenClaims);
   assert.equal(r.ok, false);
 });
 

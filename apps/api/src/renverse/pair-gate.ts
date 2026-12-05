@@ -48,7 +48,7 @@ export async function fetchPairDecision(input: PairGateInput): Promise<PairDecis
   if (input.client) {
     try {
       const { isPairApplyAllowed: sdkPair } = await import('@renverse/connect-sdk');
-      const enabled = await sdkPair(input.client, input);
+      const enabled = await sdkPair(input.client as unknown as Parameters<typeof sdkPair>[0], input);
       return { enabled, policy: enabled ? 'manual' : 'off' };
     } catch {
       return { enabled: false, policy: 'off' };

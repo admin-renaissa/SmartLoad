@@ -8,14 +8,14 @@ export const SMARTLOAD_ISSA_TOOL_IDS = [
 ] as const;
 
 export function authorizeSmartloadIssaTool(ctx: {
-  claims: AccessTokenClaims & { addons?: string[] };
+  claims: { org_id?: string; sub?: string; addons?: string[] };
   arguments: Record<string, unknown>;
 }): boolean {
   if (ctx.arguments.deny === true) return false;
   if (!ctx.claims.org_id?.startsWith('org_') || !ctx.claims.sub) return false;
   // SmartLoad is an add-on: the hub puts the user's addons[] in the tool token, and a
   // missing or empty list is a deny (fail closed).
-  return hasAddon(ctx.claims, 'smartload');
+  return hasAddon(ctx.claims as unknown as AccessTokenClaims, 'smartload');
 }
 
 export async function registerIssaHubOnBoot(): Promise<{ registered: boolean; reason?: string }> {
