@@ -84,8 +84,9 @@ export async function emitPodConfirmed(
     shipmentId: payload.shipmentId,
     confirmedAt: payload.confirmedAt || new Date().toISOString(),
     podId: payload.podId || `pod_${payload.shipmentId}`,
-    skuLines: payload.skuLines || [{ sku: 'SKU-1', qty: 1 }],
-    valuationHint: Number(payload.valuationHint ?? 100),
+    // Only what the caller actually knows; a missing figure stays missing.
+    ...(payload.skuLines?.length ? { skuLines: payload.skuLines } : {}),
+    ...(Number.isFinite(payload.valuationHint) ? { valuationHint: payload.valuationHint } : {}),
   };
   const envelope = createEnvelope({
     type: 'smartload.pod.confirmed.v1',

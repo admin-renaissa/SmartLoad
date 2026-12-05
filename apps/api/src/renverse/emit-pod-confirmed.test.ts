@@ -95,3 +95,21 @@ test('emitPodConfirmed connect failure does not throw (POD CRUD safe)', async ()
     else process.env['RENVERSE_FLAG_renverse.connect.emit'] = prevFlagEnv;
   }
 });
+test('emitPodConfirmed sends no invented SKU lines or valuation', async () => {
+  const prev = { ...process.env };
+  process.env.RENVERSE_MODE = 'suite';
+  process.env.RENVERSE_FLAGS = 'renverse.connect.emit=true';
+  process.env['RENVERSE_FLAG_renverse.connect.emit'] = '1';
+  process.env.RENVERSE_CONNECT_URL = 'http://127.0.0.1:9';
+  const rows: Record<string, unknown>[] = [];
+  const writeOutbox = async (row: { payload: Record<string, unknown> }) => void rows.push(row.payload);
+  try {
+    const base = { orgId: 'org_demo00000001', checkPair: async () => true, writeOutbox };
+    await emitPodConfirmed({ ...base, shipmentId: 'ship_bare' });
+    await emitPodConfirmed({ ...base, shipmentId: 'ship_full', skuLines: [{ sku: 'A', qty: 2 }], valuationHint: 0 });
+    assert.deepEqual(Object.keys(rows[0]!).sort(), ['confirmedAt', 'podId', 'shipmentId']);
+    assert.equal(rows[1]!.valuationHint, 0);
+  } finally {
+    process.env = prev;
+  }
+});

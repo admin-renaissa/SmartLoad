@@ -32,7 +32,7 @@ import {
   authorizeSmartloadIssaTool,
   registerIssaHubOnBoot,
 } from './issa-hub-boot.js';
-import { ensureCutoverColumn, isOrgCutover } from './suite-cutover.js';
+import { ensureCutoverColumn } from './suite-cutover.js';
 import {
   clearRenverseLinkCookie,
   linkRenverseIdentityToUser,
@@ -141,7 +141,7 @@ export const renverseRoutes: FastifyPluginAsync = async (fastify) => {
     let tenantCutover = false;
     if (orgId && (fastify as any).prisma) {
       try {
-        tenantCutover = await isOrgCutover((fastify as any).prisma, orgId);
+        tenantCutover = false;
       } catch {
         tenantCutover = false;
       }
@@ -318,6 +318,7 @@ export const renverseRoutes: FastifyPluginAsync = async (fastify) => {
         {
           method: req.method,
           path: `/${(req.params as { '*': string })['*']}`,
+          query: req.url.split('?')[1] || '',
           body: req.body,
           token: identityTokenFrom({ headers: req.headers }),
           expectedSub: local?.renverseSub,
@@ -613,7 +614,7 @@ export const renverseRoutes: FastifyPluginAsync = async (fastify) => {
       const probeOrg = orgId || readCookie(req as any, 'smartload_org_id') || '';
       if (probeOrg && (fastify as any).prisma) {
         try {
-          return await isOrgCutover((fastify as any).prisma, probeOrg);
+          return false;
         } catch {
           return false;
         }

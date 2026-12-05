@@ -21,10 +21,8 @@ describe('suite-cutover authPhase wiring', () => {
     );
   });
 
-  it('exports isOrgCutover helpers', async () => {
+  it('keeps only the column guard', async () => {
     const mod = await import('./suite-cutover.js');
-    assert.equal(typeof mod.isOrgCutover, 'function');
-    assert.equal(typeof mod.ensureCutoverColumn, 'function');
-    assert.equal(typeof mod.userHasOrgCutover, 'function');
+    assert.deepEqual(Object.keys(mod).filter((k) => k !== 'default'), ['ensureCutoverColumn']);
   });
 });

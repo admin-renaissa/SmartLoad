@@ -29,8 +29,33 @@ export type IssaTurn = {
   shortcut: boolean;
   error: string;
   notice: string;
+  /** Set when the turn stopped for lack of credits. */
+  credit?: IssaCredit | undefined;
   done: boolean;
 };
+
+export type IssaCredit = { memberLimit: boolean; message: string; topUpUrl?: string | undefined };
+
+const asCredit = (data: Record<string, unknown>): IssaCredit | undefined =>
+  data.code === 'insufficient_credits'
+    ? {
+        memberLimit: data.memberLimit === true,
+        message: typeof data.message === 'string' ? data.message : 'No AI credits are available.',
+        topUpUrl: typeof data.topUpUrl === 'string' && data.topUpUrl.startsWith('/') ? data.topUpUrl : undefined,
+      }
+    : undefined;
+
+/** Where a person goes from a credit stop; each link brings them back to the screen they were on. */
+export function creditLinks(credit: IssaCredit, accountsUrl: string, orgId: string, returnTo: string): Array<{ label: string; href: string }> {
+  const billing = `/orgs/${encodeURIComponent(orgId)}/billing`;
+  const to = (path: string) =>
+    `${accountsUrl.replace(/\/+$/, '')}${path}${path.includes('?') ? '&' : '?'}returnTo=${encodeURIComponent(returnTo)}`;
+  if (credit.memberLimit) return [{ label: 'Request a limit increase', href: to(`${billing}?requestLimit=1`) }];
+  return [
+    { label: 'Buy a top-up pack', href: to(credit.topUpUrl || `${billing}?topup=1`) },
+    { label: 'Upgrade plan or add apps', href: to(billing) },
+  ];
+}
 
 export const emptyTurn = (conversationId?: string): IssaTurn => ({
   conversationId,
@@ -79,9 +104,11 @@ export function applyIssaEvent(turn: IssaTurn, type: string, data: Record<string
     case 'suggestions':
       return { ...turn, suggestions: Array.isArray(data.items) ? data.items.filter((i): i is string => typeof i === 'string').slice(0, 3) : [] };
     case 'notice':
-      return { ...turn, notice: text(data.message) };
+      return asCredit(data) ? { ...turn, credit: asCredit(data) } : { ...turn, notice: text(data.message) };
     case 'error':
-      return { ...turn, error: text(data.message) || 'ISSA could not finish this answer.', done: true, working: '' };
+      return asCredit(data)
+        ? { ...turn, credit: asCredit(data), done: true, working: '' }
+        : { ...turn, error: text(data.message) || 'ISSA could not finish this answer.', done: true, working: '' };
     case 'done':
       return { ...turn, done: true, working: '' };
     default:
@@ -103,6 +130,19 @@ export function readIssaEvents(buffer: string): { events: Array<{ type: string; 
     }
   });
   return { events, rest };
+}
+
+export type IssaUsage = { pct: number; balance: number; resetsAt?: string | undefined };
+
+/** The non-blocking warning shown from 80% (stronger from 95%) of this month's credits. */
+export function creditWarning(usage: IssaUsage | null): { level: 80 | 95; text: string } | null {
+  if (!usage || !(usage.pct >= 80) || usage.balance <= 0) return null;
+  const reset = usage.resetsAt ? new Date(usage.resetsAt) : null;
+  const when = reset && !Number.isNaN(reset.getTime()) ? ` Monthly usage resets on ${reset.toISOString().slice(0, 10)}.` : '';
+  return {
+    level: usage.pct >= 95 ? 95 : 80,
+    text: `${Math.floor(usage.pct)}% of this month's AI credits are used; ${Math.floor(usage.balance).toLocaleString('en-US')} remain.${when}`,
+  };
 }
 
 /** True once the app's server says in-app ISSA can be used; for showing a menu link. */
@@ -154,6 +194,7 @@ export type IssaAppPanelProps = {
 type Message = { role: 'user' | 'assistant'; content: string };
 type Thread = { conversationId: string; title: string };
 type Memory = { id: string; kind: string; text: string };
+type ProjectItem = { id: string; sourceApp: string; kind: string; title: string; deepLink?: string | null };
 
 const line = 'color-mix(in srgb, currentColor 18%, transparent)';
 const soft = 'color-mix(in srgb, currentColor 6%, transparent)';
@@ -165,8 +206,9 @@ const quiet: CSSProperties = { opacity: 0.7, fontSize: '0.85em', margin: 0 };
 
 export function IssaAppPanel(props: IssaAppPanelProps) {
   const { base = '/renverse/issa-chat', signInHref = '/auth/login', headers, fallback } = props;
-  const [status, setStatus] = useState<{ available: boolean; reason?: string } | null>(null);
-  const [view, setView] = useState<'chat' | 'history' | 'memory'>('chat');
+  const [status, setStatus] = useState<{ available: boolean; reason?: string; appKey?: string; launcherUrl?: string; accountsUrl?: string; orgId?: string } | null>(null);
+  const [view, setView] = useState<'chat' | 'history' | 'memory' | 'project'>('chat');
+  const [project, setProject] = useState<{ project: { id: string; name: string } | null; items: ProjectItem[] } | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
   const [turn, setTurn] = useState<IssaTurn>(emptyTurn());
   const [busy, setBusy] = useState(false);
@@ -177,6 +219,7 @@ export function IssaAppPanel(props: IssaAppPanelProps) {
   const [rated, setRated] = useState('');
   const [problem, setProblem] = useState('');
   const abort = useRef<AbortController | null>(null);
+  const [usage, setUsage] = useState<IssaUsage | null>(null);
 
   const request = useCallback(
     (path: string, init: { method?: string; body?: unknown; accept?: string; signal?: AbortSignal } = {}) =>
@@ -209,6 +252,19 @@ export function IssaAppPanel(props: IssaAppPanelProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [base]);
 
+  // Read when the panel opens and again after each answer. A failure just means no banner.
+  useEffect(() => {
+    if (!status?.available || busy) return;
+    let live = true;
+    request('/credits')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((u) => live && setUsage(u))
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, [status?.available, busy, request]);
+
   const run = async (text: string, confirmedActions?: IssaPending[]) => {
     const content = text.trim();
     if (!content || busy) return;
@@ -234,8 +290,8 @@ export function IssaAppPanel(props: IssaAppPanelProps) {
         },
       });
       if (!res.ok || !res.body) {
-        const body = (await res.json().catch(() => ({}))) as { message?: string };
-        next = applyIssaEvent(next, 'error', { message: body.message });
+        const body = (await res.json().catch(() => ({}))) as Record<string, unknown>;
+        next = applyIssaEvent(next, 'error', body);
       } else {
         const reader = res.body.getReader();
         const decoder = new TextDecoder();
@@ -273,8 +329,17 @@ export function IssaAppPanel(props: IssaAppPanelProps) {
     }
   };
 
-  const show = (v: 'chat' | 'history' | 'memory') => {
+  const show = (v: 'chat' | 'history' | 'memory' | 'project') => {
     setView(v);
+    if (v === 'project') {
+      setProject(null);
+      const at = props.page ?? pageFromSearch(window.location.search);
+      const q = new URLSearchParams({ ...(at?.entityId ? { entityId: at.entityId } : {}), ...(at?.entityType ? { entityType: at.entityType } : {}) });
+      request(`/project?${q.toString()}`)
+        .then(async (r) => (r.ok ? await r.json() : Promise.reject(new Error())))
+        .then(setProject)
+        .catch(() => setProblem('Could not read the project.'));
+    }
     if (v === 'history') void load<Thread>('/conversations', setThreads);
     if (v === 'memory') void load<Memory>('/memory', setMemory);
   };
@@ -303,6 +368,14 @@ export function IssaAppPanel(props: IssaAppPanelProps) {
 
   const starters = turn.suggestions.length ? turn.suggestions : messages.length ? [] : props.suggestions || [];
 
+  // The hub link carries the record on screen, so the hub can open (or offer to link) its project.
+  const launcher = props.launcherUrl || status.launcherUrl;
+  const page = props.page ?? (typeof window === 'undefined' ? undefined : pageFromSearch(window.location.search));
+  const hubQuery = new URLSearchParams(
+    page?.entityId && status.appKey ? { app: status.appKey, entityType: page.entityType || 'project', entityId: page.entityId } : {},
+  ).toString();
+  const hubHref = launcher ? `${launcher.replace(/\/+$/, '')}/projects${hubQuery ? `?${hubQuery}` : ''}` : '';
+
   const panel = (
     <section aria-label={props.title} style={{ ...box, display: 'flex', flexDirection: 'column', gap: 10, minHeight: 0, ...props.style }}>
       <header style={{ ...row, justifyContent: 'space-between' }}>
@@ -317,14 +390,14 @@ export function IssaAppPanel(props: IssaAppPanelProps) {
           <button type="button" style={button} aria-pressed={view === 'memory'} onClick={() => show(view === 'memory' ? 'chat' : 'memory')}>
             Memory
           </button>
-          <a
-            href={`${(props.launcherUrl || 'http://localhost:9104').replace(/\/$/, '')}/projects`}
-            target="_blank"
-            rel="noreferrer"
-            style={{ ...button, textDecoration: 'none' }}
-          >
-            Project Hub ↗
-          </a>
+          <button type="button" style={button} aria-pressed={view === 'project'} onClick={() => show(view === 'project' ? 'chat' : 'project')}>
+            Project
+          </button>
+          {hubHref ? (
+            <a href={hubHref} target="_blank" rel="noreferrer" style={{ ...button, textDecoration: 'none' }}>
+              Project Hub ↗
+            </a>
+          ) : null}
           {props.onClose ? (
             <button type="button" style={button} onClick={props.onClose}>
               Close
@@ -333,6 +406,12 @@ export function IssaAppPanel(props: IssaAppPanelProps) {
         </nav>
       </header>
       {problem ? <p role="alert" style={quiet}>{problem}</p> : null}
+
+      {creditWarning(usage) ? (
+        <p role="status" style={{ ...box, ...(creditWarning(usage)!.level === 95 ? { borderColor: 'currentColor' } : {}), fontSize: '0.85em', margin: 0 }}>
+          {creditWarning(usage)!.text}
+        </p>
+      ) : null}
 
       {view === 'history' ? (
         <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'grid', gap: 6 }}>
@@ -348,6 +427,23 @@ export function IssaAppPanel(props: IssaAppPanelProps) {
             </li>
           ))}
         </ul>
+      ) : null}
+
+      {view === 'project' ? (
+        <div style={{ display: 'grid', gap: 6 }}>
+          {!project ? <p style={quiet}>Reading…</p> : null}
+          {project && !project.project ? <p style={quiet}>The record on screen is not in a suite project yet. Link it from the Project Hub.</p> : null}
+          {project?.project ? <strong>{project.project.name}</strong> : null}
+          {project?.items.map((a) => (
+            <div key={a.id} style={row}>
+              <span style={{ flex: 1 }}>
+                <span style={quiet}>{a.sourceApp} · {a.kind} </span>
+                {a.title}
+              </span>
+              {a.deepLink && /^https?:\/\//i.test(a.deepLink) ? <a href={a.deepLink} target="_blank" rel="noreferrer">Open ↗</a> : null}
+            </div>
+          ))}
+        </div>
       ) : null}
 
       {view === 'memory' ? (
@@ -398,6 +494,19 @@ export function IssaAppPanel(props: IssaAppPanelProps) {
               </button>
             ))}
             {turn.error ? <p role="alert" style={box}>{turn.error}</p> : null}
+            {turn.credit ? (
+              <div role="alert" style={{ ...box, display: 'grid', gap: 8 }}>
+                <strong>{turn.credit.memberLimit ? 'Your AI credit limit is reached' : 'Your organization is out of AI credits'}</strong>
+                <span style={quiet}>{turn.credit.message}</span>
+                {status.accountsUrl && status.orgId ? (
+                  <div style={row}>
+                    {creditLinks(turn.credit, status.accountsUrl, status.orgId, window.location.href).map((l) => (
+                      <a key={l.label} href={l.href} style={{ ...button, textDecoration: 'none' }}>{l.label}</a>
+                    ))}
+                  </div>
+                ) : null}
+              </div>
+            ) : null}
             {turn.notice ? <p style={quiet}>{turn.notice}</p> : null}
             {turn.done && turn.traceId && !turn.error ? (
               <div style={row}>

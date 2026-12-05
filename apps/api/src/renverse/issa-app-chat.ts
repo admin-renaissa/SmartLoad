@@ -13,13 +13,20 @@ export type AppChatConfig = {
   hubUrl: string;
   appKey: string;
   personaId: string;
+  /** RenVerse web origins for links out of the panel; default to RENVERSE_LAUNCHER_URL / RENVERSE_ACCOUNTS_URL. */
+  launcherUrl?: string;
+  accountsUrl?: string;
   fetchImpl?: typeof fetch;
 };
+
+const webOrigin = (value: string | undefined) => (/^https?:\/\//i.test(value || '') ? (value as string).replace(/\/+$/, '') : undefined);
 
 export type AppChatInput = {
   method: string;
   /** Path under the mount point, e.g. `/chat`. */
   path: string;
+  /** Raw query string, used by `GET /project`. */
+  query?: string;
   body?: unknown;
   /** The user's RenIdentity access token; null when they have no suite sign-in. */
   token: string | null;
@@ -115,6 +122,7 @@ export function chatTurn(cfg: AppChatConfig, claims: Claims, body: unknown): Rec
       ...(route?.startsWith('/') && !route.startsWith('//') ? { route } : {}),
       ...(str(page.entityType, 60) && ID.test(page.entityType as string) ? { entityType: page.entityType } : {}),
       ...(str(page.entityId, 120) && ID.test(page.entityId as string) ? { entityId: page.entityId } : {}),
+      ...(/^sproj_[a-z0-9]{1,64}$/.test(str(page.suiteProjectId, 80) || '') ? { suiteProjectId: page.suiteProjectId } : {}),
     },
     messages,
     ...(conversationId && CONVERSATION.test(conversationId) ? { conversationId } : {}),
@@ -133,7 +141,14 @@ export async function appChat(cfg: AppChatConfig, input: AppChatInput): Promise<
   const method = input.method.toUpperCase();
   const path = input.path.replace(/\/+$/, '') || '/';
   if (method === 'GET' && path === '/status') {
-    return reply(200, { available: !reason, ...(reason ? { reason } : {}), appKey: cfg.appKey, personaId: cfg.personaId });
+    const launcherUrl = webOrigin(cfg.launcherUrl || process.env.RENVERSE_LAUNCHER_URL);
+    const accountsUrl = webOrigin(cfg.accountsUrl || process.env.RENVERSE_ACCOUNTS_URL);
+    return reply(200, {
+      available: !reason, ...(reason ? { reason } : {}), appKey: cfg.appKey, personaId: cfg.personaId,
+      ...(launcherUrl ? { launcherUrl } : {}),
+      ...(accountsUrl ? { accountsUrl } : {}),
+      ...(claims && !reason ? { orgId: claims.orgId } : {}),
+    });
   }
   if (reason || !claims) {
     return reply(reason === 'not_configured' ? 503 : reason === 'session_mismatch' ? 403 : 401, { code: reason, message: 'Sign in with RenVerse to use ISSA here.' });
@@ -171,6 +186,25 @@ export async function appChat(cfg: AppChatConfig, input: AppChatInput): Promise<
       if (!id && method === 'GET') return await call('/me/memory');
       if (!id && method === 'POST' && str(b.text, 500)) return await call('/me/memory', { method: 'POST', body: { text: b.text } });
       if (id && /^\d{1,18}$/.test(id) && method === 'DELETE') return await call(`/me/memory/${id}`, { method: 'DELETE' });
+    }
+    if (head === 'project' && !id && method === 'GET') {
+      const asked = new URLSearchParams(input.query || '');
+      const entityId = asked.get('entityId') || '';
+      const entityType = asked.get('entityType') || '';
+      if (!ID.test(entityId)) return reply(200, { project: null, items: [] });
+      // The app key comes from the server, never the browser.
+      const q = new URLSearchParams({ appKey: cfg.appKey, entityId, ...(/^[a-z_]{1,60}$/.test(entityType) ? { entityType } : {}) });
+      return await call(`/projects/for-record?${q.toString()}`);
+    }
+    if (head === 'credits' && !id && method === 'GET') {
+      // The org comes from the token, never the browser. Only what the warning banner shows is passed on.
+      const res = await call(`/credits/${encodeURIComponent(claims.orgId)}`);
+      if (!res.ok) return res;
+      const data = obj(await res.json());
+      const burn = obj(data.burn);
+      const start = new Date(String(burn.periodStart));
+      const resetsAt = Number.isNaN(start.getTime()) ? null : new Date(Date.UTC(start.getUTCFullYear(), start.getUTCMonth() + 1, 1)).toISOString();
+      return reply(200, { pct: Number(burn.pct) || 0, balance: Number(data.balance) || 0, ...(resetsAt ? { resetsAt } : {}) });
     }
     if (head === 'feedback' && !id && method === 'POST' && str(b.traceId, 64) && (b.rating === 1 || b.rating === -1)) {
       return await call('/me/feedback', { method: 'POST', body: { traceId: b.traceId, rating: b.rating, ...(str(b.comment, 1000) ? { comment: b.comment } : {}) } });
@@ -242,6 +276,7 @@ export function createAppChatHandler<R = unknown>(options: AppChatHandlerOptions
       const out = await appChat(options, {
         method,
         path: (req.url || '/').split('?')[0],
+        query: (req.url || '').split('?')[1] || '',
         body: method === 'GET' ? undefined : await bodyOf(req),
         token: identityTokenFrom(req),
         expectedSub: await options.localSub?.(req as unknown as R),

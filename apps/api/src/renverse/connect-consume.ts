@@ -1,5 +1,5 @@
 /**
- * SmartLoad Connect consumer — Identity sync + migration cutover (EP-SL-01 / EP-X-01).
+ * SmartLoad Connect consumer — Identity sync (EP-SL-01).
  */
 import { timingSafeEqual } from 'node:crypto';
 import {
@@ -12,7 +12,6 @@ import {
   ensureOrgAndMembership,
   suiteFloorToLocalRole,
 } from './tenancy.js';
-import { ensureCutoverColumn, setOrgCutover } from './suite-cutover.js';
 
 export const SMARTLOAD_CONSUMER_KEY = 'smartload.identity_sync';
 
@@ -206,18 +205,6 @@ export async function applyMembershipChanged(
   return { action: action === 'role_changed' ? 'role_changed' : 'synced' };
 }
 
-export async function applyOrgMigrationCutover(
-  prisma: SmartloadPrisma,
-  envelope: EventEnvelope,
-): Promise<{ action: string; at?: string }> {
-  if (await alreadyProcessed(prisma, envelope.id)) return { action: 'duplicate' };
-  const payload = envelope.payload as { suiteCutoverAt?: string };
-  const at = payload.suiteCutoverAt || new Date().toISOString();
-  await setOrgCutover(prisma, envelope.orgId, at);
-  await markProcessed(prisma, envelope.id, envelope.type);
-  return { action: 'cutover', at };
-}
-
 export async function applyLinkResolved(
   prisma: SmartloadPrisma,
   envelope: EventEnvelope,
@@ -269,10 +256,6 @@ export async function applyConsumeEnvelope(
     const result = await applyMembershipChanged(prisma, envelope);
     return { type, ...result };
   }
-  if (type === 'identity.org.migration.cutover.v1') {
-    const result = await applyOrgMigrationCutover(prisma, envelope);
-    return { type, ...result };
-  }
   if (type === 'identity.link.resolved.v1') {
     const result = await applyLinkResolved(prisma, envelope);
     return { type, ...result };
@@ -295,7 +278,6 @@ export async function consumePendingEvents(
   const types = [
     'identity.user.provisioned.v1',
     'identity.membership.changed.v1',
-    'identity.org.migration.cutover.v1',
     'identity.link.resolved.v1',
   ];
   let processed = 0;

@@ -5,7 +5,6 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   applyLinkResolved,
-  applyOrgMigrationCutover,
   isConnectServiceAuthorized,
 } from './connect-consume.js';
 
@@ -65,22 +64,6 @@ function mockPrisma() {
 }
 
 describe('connect-consume migration events', () => {
-  it('applies org migration cutover idempotently', async () => {
-    const prisma = mockPrisma() as never;
-    const envelope = {
-      id: 'evt_cut',
-      type: 'identity.org.migration.cutover.v1',
-      orgId: 'org_demo',
-      payload: { suiteCutoverAt: '2026-09-04T00:00:00.000Z' },
-    };
-    const first = await applyOrgMigrationCutover(prisma, envelope as never);
-    assert.equal(first.action, 'cutover');
-    assert.equal((prisma as any).orgCutover.get('org_demo'), '2026-09-04T00:00:00.000Z');
-
-    const dup = await applyOrgMigrationCutover(prisma, envelope as never);
-    assert.equal(dup.action, 'duplicate');
-  });
-
   it('links identity sub for smartload appKey only', async () => {
     const prisma = mockPrisma() as never;
     (prisma as any).users.set('user_1', { id: 'user_1', renverseSub: null });

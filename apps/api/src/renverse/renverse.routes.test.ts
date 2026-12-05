@@ -65,3 +65,34 @@ test('POST /renverse/leads/capture standalone skips emit', async () => {
     await app.close();
   });
 });
+
+test('in-app ISSA project view forwards the record query under the server app key', async () => {
+  const prev = { on: process.env.RENVERSE_ISSA_IN_APP, url: process.env.RENVERSE_ISSA_HUB_URL, fetch: globalThis.fetch };
+  process.env.RENVERSE_ISSA_IN_APP = 'true';
+  process.env.RENVERSE_ISSA_HUB_URL = 'http://hub.test';
+  let asked = '';
+  globalThis.fetch = (async (url: string) => {
+    asked = String(url);
+    return new Response('{}');
+  }) as typeof fetch;
+  const app = Fastify({ logger: false });
+  try {
+    app.decorate('requireAuth', async () => undefined);
+    await app.register(renverseRoutes);
+    const token = ['h', Buffer.from(JSON.stringify({ sub: 'usr_1', org_id: 'org_1' })).toString('base64url'), 's'].join('.');
+    const res = await app.inject({
+      method: 'GET',
+      url: '/renverse/issa-chat/project?entityType=shipment&entityId=ship_1&appKey=renovax',
+      headers: { authorization: `Bearer ${token}` },
+    });
+    assert.equal(res.statusCode, 200);
+    assert.equal(asked, 'http://hub.test/v1/projects/for-record?appKey=smartload&entityId=ship_1&entityType=shipment');
+  } finally {
+    await app.close();
+    globalThis.fetch = prev.fetch;
+    if (prev.on === undefined) delete process.env.RENVERSE_ISSA_IN_APP;
+    else process.env.RENVERSE_ISSA_IN_APP = prev.on;
+    if (prev.url === undefined) delete process.env.RENVERSE_ISSA_HUB_URL;
+    else process.env.RENVERSE_ISSA_HUB_URL = prev.url;
+  }
+});

@@ -95,17 +95,7 @@ export class AuthService {
         suiteCutoverMessage,
         SUITE_CUTOVER_CODE,
       } = await import('../../renverse/suite-auth-gate.js');
-      const { userHasOrgCutover } = await import('../../renverse/suite-cutover.js');
-      let tenantCutover = false;
-      try {
-        tenantCutover = await userHasOrgCutover(this.prisma as any, user.id);
-      } catch (cutoverLookupErr: unknown) {
-        const msg = String((cutoverLookupErr as Error)?.message || cutoverLookupErr || '');
-        if (!/renverse_suite_cutover_at|renverseSuiteCutoverAt|Unknown arg/i.test(msg)) {
-          throw cutoverLookupErr;
-        }
-      }
-      if (shouldBlockLocalLogin({ tenantCutover })) {
+      if (shouldBlockLocalLogin({})) {
         throw Object.assign(new Error(suiteCutoverMessage()), {
           statusCode: 403,
           code: SUITE_CUTOVER_CODE,
