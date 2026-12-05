@@ -64,6 +64,7 @@ export interface ConnectClient {
   listEvents(query?: {
     orgId?: string;
     type?: string;
+    consumerKey?: string;
     status?: string;
     limit?: number;
   }): Promise<EventEnvelope[]>;
@@ -231,6 +232,7 @@ export function createConnectClient(
       const url = new URL(`${base}/v1/events`);
       if (query.orgId) url.searchParams.set('orgId', query.orgId);
       if (query.type) url.searchParams.set('type', query.type);
+      if (query.consumerKey) url.searchParams.set('consumerKey', query.consumerKey);
       if (query.status) url.searchParams.set('status', query.status);
       if (query.limit) url.searchParams.set('limit', String(query.limit));
       const res = await fetch(url, { headers });

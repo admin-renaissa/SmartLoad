@@ -142,6 +142,7 @@ export type IssaAppPanelProps = {
   signInHref?: string;
   /** The app's existing assistant, shown whenever in-app ISSA cannot be used. */
   fallback?: ReactNode;
+  launcherUrl?: string;
   maxHeight?: string;
   /** Placement when the app floats the panel; `onClose` adds a close button. */
   style?: CSSProperties;
@@ -316,6 +317,14 @@ export function IssaAppPanel(props: IssaAppPanelProps) {
           <button type="button" style={button} aria-pressed={view === 'memory'} onClick={() => show(view === 'memory' ? 'chat' : 'memory')}>
             Memory
           </button>
+          <a
+            href={`${(props.launcherUrl || 'http://localhost:9104').replace(/\/$/, '')}/projects`}
+            target="_blank"
+            rel="noreferrer"
+            style={{ ...button, textDecoration: 'none' }}
+          >
+            Project Hub ↗
+          </a>
           {props.onClose ? (
             <button type="button" style={button} onClick={props.onClose}>
               Close

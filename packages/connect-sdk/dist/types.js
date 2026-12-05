@@ -96,6 +96,8 @@ export function createConnectClient(config) {
                 url.searchParams.set('orgId', query.orgId);
             if (query.type)
                 url.searchParams.set('type', query.type);
+            if (query.consumerKey)
+                url.searchParams.set('consumerKey', query.consumerKey);
             if (query.status)
                 url.searchParams.set('status', query.status);
             if (query.limit)

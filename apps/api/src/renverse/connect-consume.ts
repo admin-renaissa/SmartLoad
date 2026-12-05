@@ -303,7 +303,11 @@ export async function consumePendingEvents(
   const results: unknown[] = [];
 
   for (const type of types) {
-    const items = await client.listEvents({ type, status: 'pending', limit });
+    const items = await client.listEvents({
+      type,
+      consumerKey: SMARTLOAD_CONSUMER_KEY,
+      limit,
+    });
     for (const item of items) {
       const envelope = {
         id: item.id,

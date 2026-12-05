@@ -50,6 +50,7 @@ export interface ConnectClient {
     listEvents(query?: {
         orgId?: string;
         type?: string;
+        consumerKey?: string;
         status?: string;
         limit?: number;
     }): Promise<EventEnvelope[]>;
