@@ -788,6 +788,31 @@ export const renverseRoutes: FastifyPluginAsync = async (fastify) => {
     `[renverse] SmartLoad suite OIDC + tenancy mounted (tally=${tallyMode()}, entitlement=addon)`,
   );
 
+  fastify.post('/renverse/billing/ack', async (request, reply) => {
+    try {
+      const token = String((request.body as { token?: string } | undefined)?.token || '').trim();
+      if (!token) return reply.code(400).send({ error: 'token_required' });
+      const billingUrl = (process.env.RENVERSE_BILLING_URL || 'http://localhost:9300').replace(/\/$/, '');
+      const svcToken = process.env.BILLING_SERVICE_TOKEN || process.env.RENVERSE_SERVICE_TOKEN || 'dev-billing-token';
+      const vr = await fetch(`${billingUrl}/v1/checkout/ack/verify`, {
+        method: 'POST',
+        headers: { authorization: `Bearer ${svcToken}`, 'content-type': 'application/json' },
+        body: JSON.stringify({ token }),
+      });
+      const vdata = (await vr.json().catch(() => ({}))) as { valid?: boolean; payload?: { orgId?: string } };
+      if (!vr.ok || !vdata.valid || !vdata.payload?.orgId) {
+        return reply.code(401).send({ error: 'invalid_billing_ack' });
+      }
+      const er = await fetch(`${billingUrl}/v1/orgs/${encodeURIComponent(vdata.payload.orgId)}/entitlements`, {
+        headers: { authorization: `Bearer ${svcToken}` },
+      });
+      const entitlements = await er.json().catch(() => null);
+      return reply.send({ ok: true, ack: vdata.payload, entitlements });
+    } catch (e) {
+      return reply.code(502).send({ error: 'billing_ack_failed', message: (e as Error).message });
+    }
+  });
+
   if ((fastify as any).prisma) {
     startConsumeLoop((fastify as any).prisma);
   }

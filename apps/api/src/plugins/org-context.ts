@@ -100,12 +100,10 @@ const orgContextPluginImpl: FastifyPluginAsync = async (fastify) => {
     if (isSuiteAddonExemptPath(request.url)) return;
     if (!request.url.startsWith('/api/v1')) return;
 
-    const cookieOrg = readCookie(request, 'smartload_org_id');
     const suiteForced = request.headers['x-renverse-suite'] === '1';
     const addonsHeader = String(request.headers['x-renverse-addons'] || '');
 
-    // OIDC session cookie ⇒ already passed hasAddon at login
-    if (cookieOrg) return;
+    // Always verify addons[] when suite is forced or addon headers are present (never bypass via cookie alone).
 
     // Explicit suite probe / force: require addons[]
     if (suiteForced || addonsHeader) {

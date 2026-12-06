@@ -6,7 +6,10 @@ import { Toaster } from 'react-hot-toast';
 import { ThemeProvider } from './components/theme-provider.tsx';
 import App from './App.tsx';
 import { queryClient } from './lib/queryClient.ts';
+import { consumeRenverseBillingAck } from './lib/renverseBillingAck.ts';
 import './index.css';
+
+void consumeRenverseBillingAck();
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
