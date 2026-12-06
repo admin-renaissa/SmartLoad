@@ -11,7 +11,10 @@ build/
 !packages/suite-oidc-adapter/dist/
 !packages/suite-oidc-adapter/dist/**
 .env
+.env.*
 .env.local
+!.env.example
+!.env.*.example
 *.log
 .DS_Store
 .turbo/

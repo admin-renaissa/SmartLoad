@@ -58,8 +58,18 @@ export async function buildServer() {
     crossOriginEmbedderPolicy: false,
   });
 
+  const configuredCorsOrigins = [
+    process.env.CORS_ORIGINS,
+    process.env.ALLOWED_ORIGINS,
+    process.env.APP_BASE_URL,
+    process.env.FRONTEND_URL,
+  ]
+    .flatMap((v) => String(v || '').split(','))
+    .map((s) => s.trim().replace(/\/$/, ''))
+    .filter(Boolean);
+
   await app.register(cors, {
-    origin: process.env.APP_BASE_URL || true,
+    origin: configuredCorsOrigins.length > 0 ? [...new Set(configuredCorsOrigins)] : true,
     credentials: true,
   });
 
@@ -127,7 +137,7 @@ export async function buildServer() {
 async function start() {
   try {
     const app = await buildServer();
-    const port = Number(process.env.PORT) || 4000;
+    const port = Number(process.env.PORT) || 9461;
     const host = process.env.HOST || '0.0.0.0';
     await app.listen({ port, host });
     console.log(`🚀 SmartLoad API running on http://${host}:${port}`);

@@ -595,7 +595,7 @@ export const renverseRoutes: FastifyPluginAsync = async (fastify) => {
   const middie = (await import('@fastify/middie')).default;
   await fastify.register(middie);
 
-  const port = process.env.PORT || '4000';
+  const port = process.env.PORT || '9461';
   const oidcConfig = {
     issuer: process.env.RENVERSE_OIDC_ISSUER || 'http://localhost:9100',
     clientId: process.env.RENVERSE_OIDC_CLIENT_ID || 'app_smartload_web',

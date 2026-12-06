@@ -52,13 +52,13 @@ const APP_NAME = 'smartload';
 const PKG_MANAGER = 'pnpm';
 
 const DEFAULT_PORTS = {
-  frontend: 3000,       // vite.config.ts server.port
-  backend: 4000,        // .env PORT (Phase 0 / .env.example)
-  tallyBridge: 7474,    // tally-bridge/src/index.ts BRIDGE_PORT fallback
-  postgres: 5433,       // docker-compose host port (5433:5432; avoids local PG on 5432)
-  redis: 6379,          // docker-compose host port
-  minio: 9000,          // docker-compose host port
-  minioConsole: 9001,   // docker-compose console port
+  frontend: 9460,
+  backend: 9461,
+  tallyBridge: Number(process.env.BRIDGE_PORT) || 7474,
+  postgres: Number(process.env.POSTGRES_PORT) || 5437,
+  redis: Number(process.env.REDIS_PORT) || 6386,
+  minio: Number(process.env.MINIO_PORT) || 9463,
+  minioConsole: Number(process.env.MINIO_CONSOLE_PORT) || 9464,
 };
 
 const BACKEND_HEALTH_URL = `http://localhost:${DEFAULT_PORTS.backend}/health`;
@@ -90,8 +90,8 @@ const FLAGS = {
   forceLock: ARGS.includes('--force-lock'),
   skipTallyBridge: ARGS.includes('--skip-tally-bridge'),
   skipWorker: ARGS.includes('--skip-worker'),
-  frontendPort: Number(ARGS.find(a => a.startsWith('--frontend-port='))?.split('=')[1]) || DEFAULT_PORTS.frontend,
-  backendPort: Number(ARGS.find(a => a.startsWith('--backend-port='))?.split('=')[1]) || DEFAULT_PORTS.backend,
+  frontendPort: Number(ARGS.find(a => a.startsWith('--frontend-port='))?.split('=')[1]) || Number(process.env.FRONTEND_PORT) || DEFAULT_PORTS.frontend,
+  backendPort: Number(ARGS.find(a => a.startsWith('--backend-port='))?.split('=')[1]) || Number(process.env.PORT) || DEFAULT_PORTS.backend,
   service: ARGS.find(a => a.startsWith('--service='))?.split('=')[1] || 'all',
   lines: Number(ARGS.find(a => a.startsWith('--lines='))?.split('=')[1]) || 200,
   fullReset: ARGS.includes('--full-reset'),
@@ -637,18 +637,19 @@ async function cmdSetup() {
     } else {
       log.warn('.env not found and no .env.example available. Creating minimal placeholder…');
       if (!FLAGS.dryRun) writeFileSync(ENV_FILE, [
-        'DATABASE_URL="postgresql://smartload:smartload123@localhost:5433/smartload_db"',
-        'DIRECT_DATABASE_URL="postgresql://smartload:smartload123@localhost:5433/smartload_db"',
-        'REDIS_URL="redis://localhost:6379"',
+        'DATABASE_URL="postgresql://smartload:smartload123@localhost:5437/smartload_db"',
+        'DIRECT_DATABASE_URL="postgresql://smartload:smartload123@localhost:5437/smartload_db"',
+        'REDIS_URL="redis://localhost:6386"',
         'JWT_SECRET="change-me-min-32-chars-aaaaaaaaaaaa"',
         'JWT_REFRESH_SECRET="change-me-different-min-32-chars-bb"',
-        'PORT=4000',
+        'PORT=9461',
+        'FRONTEND_PORT=9460',
         'NODE_ENV=development',
-        'APP_BASE_URL="http://localhost:3000"',
-        'CORS_ORIGINS="http://localhost:3000"',
-        'VITE_API_URL="http://localhost:4000"',
+        'APP_BASE_URL="http://localhost:9460"',
+        'CORS_ORIGINS="http://localhost:9460,http://localhost:9461,http://localhost:9101,http://localhost:9104"',
+        'VITE_API_URL="http://localhost:9461"',
         'VITE_APP_NAME="SmartLoad"',
-        'VITE_SOCKET_URL="http://localhost:4000"',
+        'VITE_SOCKET_URL="http://localhost:9461"',
       ].join('\n'));
       log.warn('Fill in JWT_SECRET, SMTP, AWS, MSG91, WATI values in .env before use.');
     }
@@ -757,8 +758,9 @@ async function cmdStart() {
     }
 
     // Wait for backend readiness
-    log.info(`Waiting for backend health at ${BACKEND_HEALTH_URL}…`);
-    const backendReady = await waitForHealth(`http://localhost:${FLAGS.backendPort}/health`, 'Backend', 60000);
+    const backendHealthUrl = `http://localhost:${FLAGS.backendPort}/health`;
+    log.info(`Waiting for backend health at ${backendHealthUrl}…`);
+    const backendReady = await waitForHealth(backendHealthUrl, 'Backend', 60000);
     if (!backendReady) {
       log.warn('Backend may not be fully ready. Check logs: .app-manager/logs/backend.log');
     }
@@ -796,7 +798,7 @@ async function cmdStart() {
     const webLogFile = join(LOGS_DIR, 'frontend.log');
     if (!FLAGS.dryRun) appendFileSync(webLogFile, `\n\n── Start at ${new Date().toISOString()} ──\n`);
 
-    const webChild = spawnService('frontend', pnpmBin(), ['--filter', '@smartload/web', 'run', 'dev'], {
+    const webChild = spawnService('frontend', pnpmBin(), ['--filter', '@smartload/web', 'run', 'dev', '--', '--port', String(FLAGS.frontendPort)], {
       cwd: PROJECT_ROOT,
     });
     if (webChild) {

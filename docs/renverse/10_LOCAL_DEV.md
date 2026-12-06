@@ -10,6 +10,8 @@ export SMARTLOAD_TALLY_MODE=onprem
 ```
 
 Platform: RenVerse `./run-renverse.sh` (Identity `:9100`, Connect `:9110`).
+SmartLoad local ports: native FE `:3000` / API `:4000` / Tally Bridge `:7474` / Docker PG `:5437` / Redis `:6386` / MinIO `:9463`/`:9464`.
+Suite-local (`./run-all.sh`): FE `:9460` / API `:9461` (`19460`/`19461` staging, `29460`/`29461` prod Railway `PORT`).
 
 ## DB migrate + org backfill (suite tenancy)
 

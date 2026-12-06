@@ -18,8 +18,8 @@ COPY packages/shared ./packages/shared
 COPY apps/web ./apps/web
 
 # Build
-ARG VITE_API_URL=http://localhost:4000
-ARG VITE_SOCKET_URL=http://localhost:4000
+ARG VITE_API_URL=http://localhost:9461
+ARG VITE_SOCKET_URL=http://localhost:9461
 ARG VITE_APP_NAME=SmartLoad
 
 ENV VITE_API_URL=$VITE_API_URL

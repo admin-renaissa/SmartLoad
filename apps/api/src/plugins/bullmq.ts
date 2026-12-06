@@ -15,8 +15,8 @@ declare module 'fastify' {
 }
 
 const connection = () => ({
-  host: new URL(process.env.REDIS_URL || 'redis://localhost:6379').hostname,
-  port: parseInt(new URL(process.env.REDIS_URL || 'redis://localhost:6379').port || '6379', 10),
+  host: new URL(process.env.REDIS_URL || 'redis://localhost:6386').hostname,
+  port: parseInt(new URL(process.env.REDIS_URL || 'redis://localhost:6386').port || '6386', 10),
 });
 
 const queueDefaults = {

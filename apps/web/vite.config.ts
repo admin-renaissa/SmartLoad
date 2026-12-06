@@ -7,8 +7,11 @@ const REPO_ROOT = path.resolve(__dirname, '../..');
 
 export default defineConfig(({ mode }) => {
   // Load monorepo root .env so VITE_* and PORT match the API (apps/web has no .env by default).
+  // Precedence for process.env ensures suite-local pins (9460/9461) override .env native defaults.
   const env = loadEnv(mode, REPO_ROOT, '');
-  const apiOrigin = (env.VITE_API_URL || `http://localhost:${env.PORT || '4000'}`).replace(
+  const backendPort = process.env.BACKEND_PORT || process.env.PORT || env.PORT || '9461';
+  const frontendPort = Number(process.env.FRONTEND_PORT || env.FRONTEND_PORT) || 9460;
+  const apiOrigin = (process.env.VITE_API_URL || env.VITE_API_URL || `http://localhost:${backendPort}`).replace(
     /\/$/,
     '',
   );
@@ -54,7 +57,7 @@ export default defineConfig(({ mode }) => {
     },
   },
   server: {
-    port: 3000,
+    port: frontendPort,
     proxy: {
       '/api': { target: apiOrigin, changeOrigin: true },
       '/renverse': { target: apiOrigin, changeOrigin: true },
