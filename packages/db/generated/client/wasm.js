@@ -144,6 +144,7 @@ exports.Prisma.OrganizationScalarFieldEnum = {
   renverseOrgId: 'renverseOrgId',
   siteId: 'siteId',
   booksMode: 'booksMode',
+  renverseSuiteCutoverAt: 'renverseSuiteCutoverAt',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 };

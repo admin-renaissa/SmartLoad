@@ -4780,6 +4780,7 @@ export namespace Prisma {
     renverseOrgId: string | null
     siteId: string | null
     booksMode: string | null
+    renverseSuiteCutoverAt: Date | null
     createdAt: Date | null
     updatedAt: Date | null
   }
@@ -4790,6 +4791,7 @@ export namespace Prisma {
     renverseOrgId: string | null
     siteId: string | null
     booksMode: string | null
+    renverseSuiteCutoverAt: Date | null
     createdAt: Date | null
     updatedAt: Date | null
   }
@@ -4800,6 +4802,7 @@ export namespace Prisma {
     renverseOrgId: number
     siteId: number
     booksMode: number
+    renverseSuiteCutoverAt: number
     createdAt: number
     updatedAt: number
     _all: number
@@ -4812,6 +4815,7 @@ export namespace Prisma {
     renverseOrgId?: true
     siteId?: true
     booksMode?: true
+    renverseSuiteCutoverAt?: true
     createdAt?: true
     updatedAt?: true
   }
@@ -4822,6 +4826,7 @@ export namespace Prisma {
     renverseOrgId?: true
     siteId?: true
     booksMode?: true
+    renverseSuiteCutoverAt?: true
     createdAt?: true
     updatedAt?: true
   }
@@ -4832,6 +4837,7 @@ export namespace Prisma {
     renverseOrgId?: true
     siteId?: true
     booksMode?: true
+    renverseSuiteCutoverAt?: true
     createdAt?: true
     updatedAt?: true
     _all?: true
@@ -4915,6 +4921,7 @@ export namespace Prisma {
     renverseOrgId: string
     siteId: string
     booksMode: string
+    renverseSuiteCutoverAt: Date | null
     createdAt: Date
     updatedAt: Date
     _count: OrganizationCountAggregateOutputType | null
@@ -4942,6 +4949,7 @@ export namespace Prisma {
     renverseOrgId?: boolean
     siteId?: boolean
     booksMode?: boolean
+    renverseSuiteCutoverAt?: boolean
     createdAt?: boolean
     updatedAt?: boolean
     memberships?: boolean | Organization$membershipsArgs<ExtArgs>
@@ -4957,6 +4965,7 @@ export namespace Prisma {
     renverseOrgId?: boolean
     siteId?: boolean
     booksMode?: boolean
+    renverseSuiteCutoverAt?: boolean
     createdAt?: boolean
     updatedAt?: boolean
   }, ExtArgs["result"]["organization"]>
@@ -4967,6 +4976,7 @@ export namespace Prisma {
     renverseOrgId?: boolean
     siteId?: boolean
     booksMode?: boolean
+    renverseSuiteCutoverAt?: boolean
     createdAt?: boolean
     updatedAt?: boolean
   }
@@ -4994,6 +5004,10 @@ export namespace Prisma {
       renverseOrgId: string
       siteId: string
       booksMode: string
+      /**
+       * EP-X-01 Phase B — when set, local password login is blocked for this org
+       */
+      renverseSuiteCutoverAt: Date | null
       createdAt: Date
       updatedAt: Date
     }, ExtArgs["result"]["organization"]>
@@ -5398,6 +5412,7 @@ export namespace Prisma {
     readonly renverseOrgId: FieldRef<"Organization", 'String'>
     readonly siteId: FieldRef<"Organization", 'String'>
     readonly booksMode: FieldRef<"Organization", 'String'>
+    readonly renverseSuiteCutoverAt: FieldRef<"Organization", 'DateTime'>
     readonly createdAt: FieldRef<"Organization", 'DateTime'>
     readonly updatedAt: FieldRef<"Organization", 'DateTime'>
   }
@@ -28161,6 +28176,7 @@ export namespace Prisma {
     renverseOrgId: 'renverseOrgId',
     siteId: 'siteId',
     booksMode: 'booksMode',
+    renverseSuiteCutoverAt: 'renverseSuiteCutoverAt',
     createdAt: 'createdAt',
     updatedAt: 'updatedAt'
   };
@@ -29292,6 +29308,7 @@ export namespace Prisma {
     renverseOrgId?: StringFilter<"Organization"> | string
     siteId?: StringFilter<"Organization"> | string
     booksMode?: StringFilter<"Organization"> | string
+    renverseSuiteCutoverAt?: DateTimeNullableFilter<"Organization"> | Date | string | null
     createdAt?: DateTimeFilter<"Organization"> | Date | string
     updatedAt?: DateTimeFilter<"Organization"> | Date | string
     memberships?: OrgMembershipListRelationFilter
@@ -29306,6 +29323,7 @@ export namespace Prisma {
     renverseOrgId?: SortOrder
     siteId?: SortOrder
     booksMode?: SortOrder
+    renverseSuiteCutoverAt?: SortOrderInput | SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
     memberships?: OrgMembershipOrderByRelationAggregateInput
@@ -29324,6 +29342,7 @@ export namespace Prisma {
     name?: StringFilter<"Organization"> | string
     siteId?: StringFilter<"Organization"> | string
     booksMode?: StringFilter<"Organization"> | string
+    renverseSuiteCutoverAt?: DateTimeNullableFilter<"Organization"> | Date | string | null
     createdAt?: DateTimeFilter<"Organization"> | Date | string
     updatedAt?: DateTimeFilter<"Organization"> | Date | string
     memberships?: OrgMembershipListRelationFilter
@@ -29338,6 +29357,7 @@ export namespace Prisma {
     renverseOrgId?: SortOrder
     siteId?: SortOrder
     booksMode?: SortOrder
+    renverseSuiteCutoverAt?: SortOrderInput | SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
     _count?: OrganizationCountOrderByAggregateInput
@@ -29354,6 +29374,7 @@ export namespace Prisma {
     renverseOrgId?: StringWithAggregatesFilter<"Organization"> | string
     siteId?: StringWithAggregatesFilter<"Organization"> | string
     booksMode?: StringWithAggregatesFilter<"Organization"> | string
+    renverseSuiteCutoverAt?: DateTimeNullableWithAggregatesFilter<"Organization"> | Date | string | null
     createdAt?: DateTimeWithAggregatesFilter<"Organization"> | Date | string
     updatedAt?: DateTimeWithAggregatesFilter<"Organization"> | Date | string
   }
@@ -31547,6 +31568,7 @@ export namespace Prisma {
     renverseOrgId: string
     siteId: string
     booksMode?: string
+    renverseSuiteCutoverAt?: Date | string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     memberships?: OrgMembershipCreateNestedManyWithoutOrganizationInput
@@ -31561,6 +31583,7 @@ export namespace Prisma {
     renverseOrgId: string
     siteId: string
     booksMode?: string
+    renverseSuiteCutoverAt?: Date | string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     memberships?: OrgMembershipUncheckedCreateNestedManyWithoutOrganizationInput
@@ -31575,6 +31598,7 @@ export namespace Prisma {
     renverseOrgId?: StringFieldUpdateOperationsInput | string
     siteId?: StringFieldUpdateOperationsInput | string
     booksMode?: StringFieldUpdateOperationsInput | string
+    renverseSuiteCutoverAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     memberships?: OrgMembershipUpdateManyWithoutOrganizationNestedInput
@@ -31589,6 +31613,7 @@ export namespace Prisma {
     renverseOrgId?: StringFieldUpdateOperationsInput | string
     siteId?: StringFieldUpdateOperationsInput | string
     booksMode?: StringFieldUpdateOperationsInput | string
+    renverseSuiteCutoverAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     memberships?: OrgMembershipUncheckedUpdateManyWithoutOrganizationNestedInput
@@ -31603,6 +31628,7 @@ export namespace Prisma {
     renverseOrgId: string
     siteId: string
     booksMode?: string
+    renverseSuiteCutoverAt?: Date | string | null
     createdAt?: Date | string
     updatedAt?: Date | string
   }
@@ -31613,6 +31639,7 @@ export namespace Prisma {
     renverseOrgId?: StringFieldUpdateOperationsInput | string
     siteId?: StringFieldUpdateOperationsInput | string
     booksMode?: StringFieldUpdateOperationsInput | string
+    renverseSuiteCutoverAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
@@ -31623,6 +31650,7 @@ export namespace Prisma {
     renverseOrgId?: StringFieldUpdateOperationsInput | string
     siteId?: StringFieldUpdateOperationsInput | string
     booksMode?: StringFieldUpdateOperationsInput | string
+    renverseSuiteCutoverAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
@@ -34200,6 +34228,7 @@ export namespace Prisma {
     renverseOrgId?: SortOrder
     siteId?: SortOrder
     booksMode?: SortOrder
+    renverseSuiteCutoverAt?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
   }
@@ -34210,6 +34239,7 @@ export namespace Prisma {
     renverseOrgId?: SortOrder
     siteId?: SortOrder
     booksMode?: SortOrder
+    renverseSuiteCutoverAt?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
   }
@@ -34220,6 +34250,7 @@ export namespace Prisma {
     renverseOrgId?: SortOrder
     siteId?: SortOrder
     booksMode?: SortOrder
+    renverseSuiteCutoverAt?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
   }
@@ -39412,6 +39443,7 @@ export namespace Prisma {
     renverseOrgId: string
     siteId: string
     booksMode?: string
+    renverseSuiteCutoverAt?: Date | string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     clients?: ClientCreateNestedManyWithoutOrganizationInput
@@ -39425,6 +39457,7 @@ export namespace Prisma {
     renverseOrgId: string
     siteId: string
     booksMode?: string
+    renverseSuiteCutoverAt?: Date | string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     clients?: ClientUncheckedCreateNestedManyWithoutOrganizationInput
@@ -39511,6 +39544,7 @@ export namespace Prisma {
     renverseOrgId?: StringFieldUpdateOperationsInput | string
     siteId?: StringFieldUpdateOperationsInput | string
     booksMode?: StringFieldUpdateOperationsInput | string
+    renverseSuiteCutoverAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     clients?: ClientUpdateManyWithoutOrganizationNestedInput
@@ -39524,6 +39558,7 @@ export namespace Prisma {
     renverseOrgId?: StringFieldUpdateOperationsInput | string
     siteId?: StringFieldUpdateOperationsInput | string
     booksMode?: StringFieldUpdateOperationsInput | string
+    renverseSuiteCutoverAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     clients?: ClientUncheckedUpdateManyWithoutOrganizationNestedInput
@@ -40258,6 +40293,7 @@ export namespace Prisma {
     renverseOrgId: string
     siteId: string
     booksMode?: string
+    renverseSuiteCutoverAt?: Date | string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     memberships?: OrgMembershipCreateNestedManyWithoutOrganizationInput
@@ -40271,6 +40307,7 @@ export namespace Prisma {
     renverseOrgId: string
     siteId: string
     booksMode?: string
+    renverseSuiteCutoverAt?: Date | string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     memberships?: OrgMembershipUncheckedCreateNestedManyWithoutOrganizationInput
@@ -40346,6 +40383,7 @@ export namespace Prisma {
     renverseOrgId?: StringFieldUpdateOperationsInput | string
     siteId?: StringFieldUpdateOperationsInput | string
     booksMode?: StringFieldUpdateOperationsInput | string
+    renverseSuiteCutoverAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     memberships?: OrgMembershipUpdateManyWithoutOrganizationNestedInput
@@ -40359,6 +40397,7 @@ export namespace Prisma {
     renverseOrgId?: StringFieldUpdateOperationsInput | string
     siteId?: StringFieldUpdateOperationsInput | string
     booksMode?: StringFieldUpdateOperationsInput | string
+    renverseSuiteCutoverAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     memberships?: OrgMembershipUncheckedUpdateManyWithoutOrganizationNestedInput
@@ -40425,6 +40464,7 @@ export namespace Prisma {
     renverseOrgId: string
     siteId: string
     booksMode?: string
+    renverseSuiteCutoverAt?: Date | string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     memberships?: OrgMembershipCreateNestedManyWithoutOrganizationInput
@@ -40438,6 +40478,7 @@ export namespace Prisma {
     renverseOrgId: string
     siteId: string
     booksMode?: string
+    renverseSuiteCutoverAt?: Date | string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     memberships?: OrgMembershipUncheckedCreateNestedManyWithoutOrganizationInput
@@ -40726,6 +40767,7 @@ export namespace Prisma {
     renverseOrgId?: StringFieldUpdateOperationsInput | string
     siteId?: StringFieldUpdateOperationsInput | string
     booksMode?: StringFieldUpdateOperationsInput | string
+    renverseSuiteCutoverAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     memberships?: OrgMembershipUpdateManyWithoutOrganizationNestedInput
@@ -40739,6 +40781,7 @@ export namespace Prisma {
     renverseOrgId?: StringFieldUpdateOperationsInput | string
     siteId?: StringFieldUpdateOperationsInput | string
     booksMode?: StringFieldUpdateOperationsInput | string
+    renverseSuiteCutoverAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     memberships?: OrgMembershipUncheckedUpdateManyWithoutOrganizationNestedInput
@@ -41268,6 +41311,7 @@ export namespace Prisma {
     renverseOrgId: string
     siteId: string
     booksMode?: string
+    renverseSuiteCutoverAt?: Date | string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     memberships?: OrgMembershipCreateNestedManyWithoutOrganizationInput
@@ -41281,6 +41325,7 @@ export namespace Prisma {
     renverseOrgId: string
     siteId: string
     booksMode?: string
+    renverseSuiteCutoverAt?: Date | string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     memberships?: OrgMembershipUncheckedCreateNestedManyWithoutOrganizationInput
@@ -41367,6 +41412,7 @@ export namespace Prisma {
     renverseOrgId?: StringFieldUpdateOperationsInput | string
     siteId?: StringFieldUpdateOperationsInput | string
     booksMode?: StringFieldUpdateOperationsInput | string
+    renverseSuiteCutoverAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     memberships?: OrgMembershipUpdateManyWithoutOrganizationNestedInput
@@ -41380,6 +41426,7 @@ export namespace Prisma {
     renverseOrgId?: StringFieldUpdateOperationsInput | string
     siteId?: StringFieldUpdateOperationsInput | string
     booksMode?: StringFieldUpdateOperationsInput | string
+    renverseSuiteCutoverAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     memberships?: OrgMembershipUncheckedUpdateManyWithoutOrganizationNestedInput

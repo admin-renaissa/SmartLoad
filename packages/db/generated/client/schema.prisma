@@ -165,13 +165,15 @@ model User {
 
 /// Suite tenant (maps to RenIdentity org via renverse_org_id). Client remains counterparty.
 model Organization {
-  id            String   @id @default(cuid())
-  name          String
-  renverseOrgId String   @unique @map("renverse_org_id")
-  siteId        String   @map("site_id")
-  booksMode     String   @default("renbooks") @map("books_mode") // tally | renbooks
-  createdAt     DateTime @default(now())
-  updatedAt     DateTime @updatedAt
+  id                     String    @id @default(cuid())
+  name                   String
+  renverseOrgId          String    @unique @map("renverse_org_id")
+  siteId                 String    @map("site_id")
+  booksMode              String    @default("renbooks") @map("books_mode") // tally | renbooks
+  /// EP-X-01 Phase B — when set, local password login is blocked for this org
+  renverseSuiteCutoverAt DateTime? @map("renverse_suite_cutover_at")
+  createdAt              DateTime  @default(now())
+  updatedAt              DateTime  @updatedAt
 
   memberships    OrgMembership[]
   clients        Client[]
