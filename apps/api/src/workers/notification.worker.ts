@@ -11,6 +11,7 @@ import {
   isSmsMockSend,
   isWhatsAppMockSend,
 } from '../lib/notification-env.js';
+import { meterEmailSent } from '../renverse/job-meter.js';
 
 const prisma = new PrismaClient();
 const connection = {
@@ -24,6 +25,8 @@ interface NotificationJob {
   recipientEmail?: string;
   type: string;
   variables: Record<string, string>;
+  /** Suite org to attribute the send to. */
+  renverseOrgId?: string | null;
 }
 
 function buildMessage(type: string, variables: Record<string, string>): string {
@@ -164,6 +167,7 @@ export function startNotificationWorker() {
           externalId = (result as { id?: string }).id;
         } else if (channel === 'EMAIL' && recipientEmail) {
           await sendEmail(recipientEmail, `SmartLoad: ${type}`, `<p>${message}</p>`);
+          if (!isEmailMockSend()) meterEmailSent(job.data.renverseOrgId);
         }
 
         await prisma.notification.update({

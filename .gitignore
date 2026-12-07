@@ -13,6 +13,7 @@ build/
 .env
 .env.*
 .env.local
+creds.txt
 !.env.example
 !.env.*.example
 *.log
@@ -40,3 +41,4 @@ test-results
 
 # Local app runner state
 .app-manager/
+creds.txt

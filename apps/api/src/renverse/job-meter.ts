@@ -15,9 +15,25 @@ export async function meterSessionJob(prisma: unknown, sessionId: string, job: s
       select: { purchaseOrder: { select: { organization: { select: { renverseOrgId: true } } } } },
     });
     const orgId = s?.purchaseOrder?.organization?.renverseOrgId;
-    if (!orgId) return;
-    trackAppMeter({ orgId, appKey: 'smartload', meter: 'jobs.compute_sec', quantity: seconds, meta: { job } });
+    trackAppMeter({ orgId: orgId || 'unattributed', appKey: 'smartload', meter: 'jobs.compute_sec', quantity: seconds, meta: { job } });
   } catch {
     /* metering must never affect job outcome */
   }
+}
+
+/** Suite org of a dispatch session; null when unlinked or unavailable. */
+export async function orgForSession(prisma: unknown, sessionId: string): Promise<string | null> {
+  try {
+    const s = await (prisma as SessionOrgLookup).dispatchSession.findUnique({
+      where: { id: sessionId },
+      select: { purchaseOrder: { select: { organization: { select: { renverseOrgId: true } } } } },
+    });
+    return s?.purchaseOrder?.organization?.renverseOrgId ?? null;
+  } catch {
+    return null;
+  }
+}
+
+export function meterEmailSent(renverseOrgId: string | null | undefined): void {
+  trackAppMeter({ orgId: renverseOrgId || 'unattributed', appKey: 'smartload', meter: 'emails.sent', quantity: 1 });
 }

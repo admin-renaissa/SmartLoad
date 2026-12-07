@@ -105,6 +105,7 @@ export const userRoutes: FastifyPluginAsync = async (fastify) => {
     await notifQueue.add('send', {
       channel: NOTIFICATION_CHANNELS.EMAIL,
       recipientEmail: user.email,
+      renverseOrgId: request.org?.renverseOrgId ?? null,
       type: NOTIFICATION_TYPES.WELCOME_USER,
       variables: { name: user.name, appUrl: appBase, loginPath: '/login' },
     });

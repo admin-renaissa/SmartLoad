@@ -9,6 +9,7 @@ import { enqueuePodDispatchNotifications } from '../../workers/pod-creation.proc
 import { dataUrlToBuffer, uploadObject } from '../../lib/object-storage.js';
 import { generatePodPdfBuffer } from './pod-pdf.service.js';
 import { emitPodConfirmed } from '../../renverse/emit-pod-confirmed.js';
+import { orgForSession } from '../../renverse/job-meter.js';
 
 export const podRoutes: FastifyPluginAsync = async (fastify) => {
   // GET /api/v1/pod/link/:token — PUBLIC
@@ -351,6 +352,7 @@ export const podRoutes: FastifyPluginAsync = async (fastify) => {
         await q.add('pod-ack-email', {
           channel: 'EMAIL',
           recipientEmail: accountsEmail,
+          renverseOrgId: await orgForSession(fastify.prisma, pod.sessionId),
           type: 'POD_ACK_ACCOUNTS',
           variables: { podId: id, podPdfUrl: podPdfUrl ?? '' },
         });

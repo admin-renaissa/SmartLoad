@@ -2,6 +2,7 @@ import type { PrismaClient } from '@prisma/client';
 import { PODStatus } from '@prisma/client';
 import { randomUUID } from 'crypto';
 import { Queue } from 'bullmq';
+import { orgForSession } from '../renverse/job-meter.js';
 import { addHours, QUEUES } from '@smartload/shared';
 
 export type ProcessorLogger = (message: string) => Promise<void>;
@@ -30,6 +31,7 @@ export async function enqueuePodDispatchNotifications(
   clientPhone: string | null | undefined,
   clientEmail: string | null | undefined,
   variables: PodDispatchVariables,
+  renverseOrgId?: string | null,
 ): Promise<void> {
   const queue = new Queue(QUEUES.NOTIFICATIONS, { connection: connection() });
   try {
@@ -53,6 +55,7 @@ export async function enqueuePodDispatchNotifications(
       await queue.add('pod-dispatch-email', {
         channel: 'EMAIL' as const,
         recipientEmail: email,
+        renverseOrgId,
         type: 'POD_DISPATCH',
         variables: variables as unknown as Record<string, string>,
       });
@@ -143,7 +146,7 @@ export async function runPodCreationForSession(
     totalBoxes: String(session.totalBoxesScanned),
   };
 
-  await enqueuePodDispatchNotifications(client.phone, client.email, variables);
+  await enqueuePodDispatchNotifications(client.phone, client.email, variables, await orgForSession(prisma, session.id));
 
   await log(`POD created: ${pod.id}, link: ${podUrl}`);
   return { podId: pod.id, podUrl };
