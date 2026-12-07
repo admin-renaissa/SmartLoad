@@ -39,7 +39,14 @@ async function resolveOrgContext(
   const jwtOrg = (request.user as { organizationId?: string } | undefined)
     ?.organizationId;
   if (jwtOrg) {
-    return { organizationId: jwtOrg, renverseOrgId: null };
+    let jwtRenverseOrgId: string | null = null;
+    try {
+      const o = await prisma?.organization?.findUnique({ where: { id: jwtOrg }, select: { renverseOrgId: true } });
+      jwtRenverseOrgId = o?.renverseOrgId ?? null;
+    } catch {
+      /* table may be absent pre-migrate */
+    }
+    return { organizationId: jwtOrg, renverseOrgId: jwtRenverseOrgId };
   }
 
   const renverseOrgId =
@@ -94,6 +101,12 @@ const orgContextPluginImpl: FastifyPluginAsync = async (fastify) => {
 
     if (hasUserHint) {
       request.org = await resolveOrgContext(request, (fastify as any).prisma);
+      if (request.org.renverseOrgId && request.user?.userId) {
+        // One `seats.active` per user/org/day for infra allocation; deduped in-process, never blocks the request.
+        void import('../renverse/billing-meters.js')
+          .then(({ trackDailySeat }) => trackDailySeat(request.org.renverseOrgId!, 'smartload', request.user.userId))
+          .catch(() => undefined);
+      }
     }
 
     if (!isSuiteMode()) return;

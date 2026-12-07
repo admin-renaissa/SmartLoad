@@ -2,6 +2,7 @@ import { Worker, type Job } from 'bullmq';
 import { PrismaClient } from '@prisma/client';
 import Redis from 'ioredis';
 import { QUEUES } from '@smartload/shared';
+import { meterSessionJob } from '../renverse/job-meter.js';
 import { runInventoryDeductionForSession } from './inventory-deduction.processor.js';
 
 const prisma = new PrismaClient();
@@ -20,9 +21,11 @@ export const inventoryDeductionWorker = new Worker<JobData>(
   QUEUES.INVENTORY_DEDUCTION,
   async (job: Job<JobData>) => {
     const { sessionId } = job.data;
+    const startedAt = Date.now();
     await runInventoryDeductionForSession(prisma, redisConnection, sessionId, async (msg) => {
       await job.log(msg);
     });
+    void meterSessionJob(prisma, sessionId, 'inventory-deduction', startedAt);
   },
   {
     connection,

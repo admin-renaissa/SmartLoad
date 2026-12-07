@@ -158,12 +158,14 @@ export const renverseRoutes: FastifyPluginAsync = async (fastify) => {
         /* keep default */
       }
     }
+    const { isBillingMeteringConfigured } = await import('./billing-meters.js');
     return reply.send({
       ok: true,
       mode,
       appKey: 'smartload',
       suiteRole: 'addon',
       entitlement: 'addon',
+      billing: { meteringConfigured: isBillingMeteringConfigured() },
       oidc: mode === 'suite' && Boolean(pkgs),
       authPhase,
       identityOnly: authPhase === 'cutover',

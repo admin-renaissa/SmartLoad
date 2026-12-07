@@ -1,6 +1,7 @@
 import { Worker, type Job } from 'bullmq';
 import { PrismaClient } from '@prisma/client';
 import { QUEUES } from '@smartload/shared';
+import { meterSessionJob } from '../renverse/job-meter.js';
 import { runPodCreationForSession } from './pod-creation.processor.js';
 
 const prisma = new PrismaClient();
@@ -17,9 +18,11 @@ interface JobData {
 export const podCreationWorker = new Worker<JobData>(
   QUEUES.POD_CREATION,
   async (job: Job<JobData>) => {
+    const startedAt = Date.now();
     await runPodCreationForSession(prisma, job.data.sessionId, async (msg) => {
       await job.log(msg);
     });
+    void meterSessionJob(prisma, job.data.sessionId, 'pod-creation', startedAt);
   },
   {
     connection,
