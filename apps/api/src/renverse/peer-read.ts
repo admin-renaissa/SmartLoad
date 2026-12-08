@@ -89,11 +89,29 @@ export type ShipmentProjection = {
   organizationId: unknown;
 };
 
+type MembershipPrisma = {
+  user?: { findUnique?: (args: unknown) => Promise<{ id: string; isActive?: boolean } | null> };
+  orgMembership?: { findFirst?: (args: unknown) => Promise<unknown> };
+};
+
+/** Orders are visible to every member of the organization; the token's user must be one. */
+async function isOrgMember(
+  prisma: MembershipPrisma | undefined,
+  organizationId: string | undefined,
+  sub: string,
+): Promise<boolean> {
+  if (!organizationId) return false;
+  const user = await prisma?.user?.findUnique?.({ where: { renverseSub: sub } });
+  if (!user || user.isActive === false) return false;
+  return Boolean(await prisma?.orgMembership?.findFirst?.({ where: { userId: user.id, organizationId } }));
+}
+
 export async function loadSmartloadPeerProjection(opts: {
   entityType: string;
   id: string;
   orgId: string;
-  prisma?: {
+  sub: string;
+  prisma?: MembershipPrisma & {
     purchaseOrder?: {
       findUnique?: (args: unknown) => Promise<{
         id: string;
@@ -110,21 +128,14 @@ export async function loadSmartloadPeerProjection(opts: {
     where: { id: opts.id },
   });
   if (!po) return null;
-  const direct = assertSameOrg(po.organizationId, opts.orgId, { suiteStrict: true });
-  if (direct.ok) {
-    return {
-      entityType: 'shipment',
-      shipmentId: po.id,
-      poNumber: po.poNumber,
-      status: po.status,
-      organizationId: po.organizationId,
-    };
-  }
   const org = opts.findOrgByRenverseId
     ? await opts.findOrgByRenverseId(opts.orgId)
     : null;
-  const mapped = assertSameOrg(po.organizationId, org?.id || '', { suiteStrict: true });
-  if (!mapped.ok) return null;
+  if (!(await isOrgMember(opts.prisma, org?.id, opts.sub))) return null;
+  const inOrg = [opts.orgId, org!.id].some(
+    (id) => assertSameOrg(po.organizationId, id, { suiteStrict: true }).ok,
+  );
+  if (!inOrg) return null;
   return {
     entityType: 'shipment',
     shipmentId: po.id,
@@ -146,6 +157,7 @@ export async function handlePeerReadRequest(input: {
     entityType: string;
     id: string;
     orgId: string;
+    sub: string;
   }) => Promise<Record<string, unknown> | null>;
 }): Promise<{ status: number; body: Record<string, unknown> }> {
   const mode = String(input.mode || process.env.RENVERSE_MODE || 'standalone').toLowerCase();
@@ -171,6 +183,7 @@ export async function handlePeerReadRequest(input: {
       entityType: entity,
       id: input.id,
       orgId: claims.org_id,
+      sub: claims.sub,
     });
     if (!row) {
       return { status: 404, body: { error: 'not_found' } };
@@ -184,9 +197,13 @@ export async function handlePeerReadRequest(input: {
 export async function listSmartloadPeerProjections(opts: {
   entityType: string;
   orgId: string;
+  sub: string;
+  page?: unknown;
   limit?: unknown;
-  prisma?: {
+  q?: unknown;
+  prisma?: MembershipPrisma & {
     purchaseOrder?: {
+      count?: (args: unknown) => Promise<number>;
       findMany?: (args: unknown) => Promise<
         Array<{
           id: string;
@@ -199,43 +216,60 @@ export async function listSmartloadPeerProjections(opts: {
     };
   };
   findOrgByRenverseId?: (orgId: string) => Promise<{ id: string } | null>;
-}): Promise<Array<Record<string, unknown>> | null> {
+}): Promise<{ data: Array<Record<string, unknown>>; pagination: Record<string, unknown> } | null> {
   if (opts.entityType !== 'shipment') return null;
+  const page = Math.max(1, Math.floor(Number(opts.page)) || 1);
+  const limit = Math.min(100, Math.max(1, Math.floor(Number(opts.limit)) || 50));
+  const search = typeof opts.q === 'string' ? opts.q.trim().slice(0, 120) : '';
   const org = opts.findOrgByRenverseId ? await opts.findOrgByRenverseId(opts.orgId) : null;
-  const orgIds = [...new Set([opts.orgId, org?.id].filter((v): v is string => Boolean(v)))];
-  if (!orgIds.length) return [];
-  const take = Math.min(Math.max(Number(opts.limit) || 50, 1), 100);
-  const rows =
-    (await opts.prisma?.purchaseOrder?.findMany?.({
-      where: { organizationId: { in: orgIds } },
-      orderBy: { updatedAt: 'desc' },
-      take,
-    })) || [];
-  return rows.map((po) => ({
-    entityType: 'shipment',
-    id: po.id,
-    shipmentId: po.id,
-    title: po.poNumber ? `PO ${String(po.poNumber)}` : po.id,
-    poNumber: po.poNumber,
-    status: po.status,
-    organizationId: po.organizationId,
-    updatedAt: po.updatedAt instanceof Date ? po.updatedAt.toISOString() : undefined,
-  }));
+  const member = await isOrgMember(opts.prisma, org?.id, opts.sub);
+  const where = {
+    organizationId: { in: [opts.orgId, org?.id].filter(Boolean) },
+    ...(search ? { poNumber: { contains: search, mode: 'insensitive' } } : {}),
+  };
+  const total = member ? ((await opts.prisma?.purchaseOrder?.count?.({ where })) ?? 0) : 0;
+  const rows = member
+    ? ((await opts.prisma?.purchaseOrder?.findMany?.({
+        where,
+        orderBy: { updatedAt: 'desc' },
+        skip: (page - 1) * limit,
+        take: limit,
+      })) ?? [])
+    : [];
+  const totalPages = Math.max(1, Math.ceil(total / limit));
+  return {
+    data: rows.map((po) => ({
+      entityType: 'shipment',
+      id: po.id,
+      shipmentId: po.id,
+      title: po.poNumber ? `PO ${String(po.poNumber)}` : po.id,
+      poNumber: po.poNumber,
+      status: po.status,
+      organizationId: po.organizationId,
+      updatedAt: po.updatedAt instanceof Date ? po.updatedAt.toISOString() : undefined,
+    })),
+    pagination: { page, limit, total, totalPages, hasMore: page < totalPages },
+  };
 }
 
 export async function handlePeerListRequest(input: {
   mode?: string;
   authorization?: string;
   entityType: string;
+  page?: unknown;
   limit?: unknown;
+  q?: unknown;
   issuer?: string;
   audience?: string;
   verify?: typeof verifyPeerToken;
   listProjections?: (opts: {
     entityType: string;
     orgId: string;
+    sub: string;
+    page?: unknown;
     limit?: unknown;
-  }) => Promise<Array<Record<string, unknown>> | null>;
+    q?: unknown;
+  }) => ReturnType<typeof listSmartloadPeerProjections>;
 }): Promise<{ status: number; body: Record<string, unknown> }> {
   const mode = String(input.mode || process.env.RENVERSE_MODE || 'standalone').toLowerCase();
   if (mode !== 'suite') {
@@ -256,15 +290,15 @@ export async function handlePeerListRequest(input: {
       return { status: 403, body: { error: 'scope_mismatch' } };
     }
     const list = input.listProjections || ((opts) => listSmartloadPeerProjections(opts));
-    const items = await list({
+    const result = await list({
       entityType: entity,
       orgId: claims.org_id,
+      sub: claims.sub,
+      page: input.page,
       limit: input.limit,
+      q: input.q,
     });
-    if (!items) {
-      return { status: 404, body: { error: 'not_found' } };
-    }
-    return { status: 200, body: { items } };
+    return result ? { status: 200, body: result } : { status: 404, body: { error: 'not_found' } };
   } catch {
     return { status: 401, body: { error: 'unauthorized' } };
   }

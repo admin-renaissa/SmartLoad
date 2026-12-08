@@ -70,28 +70,19 @@ describe('peer-read', () => {
     assert.equal(res.body.error, 'not_found');
   });
 
-  it('loadSmartloadPeerProjection hides other-org shipments', async () => {
-    const row = await loadSmartloadPeerProjection({
-      entityType: 'shipment',
-      id: 'ship_1',
-      orgId: 'org_a',
-      prisma: {
-        purchaseOrder: {
-          findUnique: async () => ({
-            id: 'ship_1',
-            poNumber: 'PO-1',
-            status: 'DELIVERED',
-            organizationId: 'org_local_b',
-          }),
-        },
-      },
-      findOrgByRenverseId: async () => ({ id: 'org_local_a' }),
-    });
-    assert.equal(row, null);
-  });
-
-  it('lists org-scoped shipments for peer discovery', async () => {
-    const res = await handlePeerListRequest({
+  const prisma = (opts: { member?: boolean; organizationId?: string } = {}) => {
+    const po = { id: 'ship_1', poNumber: 'PO-1', status: 'DELIVERED', organizationId: opts.organizationId ?? 'org_local_a' };
+    return {
+      user: { findUnique: async () => ({ id: 'user_local', isActive: true }) },
+      orgMembership: { findFirst: async () => (opts.member === false ? null : { id: 'm1' }) },
+      purchaseOrder: { findUnique: async () => po, count: async () => 1, findMany: async () => [po] },
+    };
+  };
+  const findOrgByRenverseId = async () => ({ id: 'org_local_a' });
+  const load = (db: ReturnType<typeof prisma>) =>
+    loadSmartloadPeerProjection({ entityType: 'shipment', id: 'ship_1', orgId: 'org_a', sub: 'u1', prisma: db, findOrgByRenverseId });
+  const list = (db: ReturnType<typeof prisma>) =>
+    handlePeerListRequest({
       mode: 'suite',
       authorization: 'Bearer peer.jwt',
       entityType: 'shipment',
@@ -103,19 +94,22 @@ describe('peer-read', () => {
         scope: 'read:shipment',
         typ: 'renverse_peer',
       }),
-      listProjections: (opts) =>
-        listSmartloadPeerProjections({
-          ...opts,
-          prisma: {
-            purchaseOrder: {
-              findMany: async () => [
-                { id: 'ship_1', poNumber: 'PO-1', status: 'DELIVERED', organizationId: 'org_a' },
-              ],
-            },
-          },
-        }),
+      listProjections: (opts) => listSmartloadPeerProjections({ ...opts, prisma: db, findOrgByRenverseId }),
     });
+
+  it('loadSmartloadPeerProjection hides other-org shipments', async () => {
+    assert.equal(await load(prisma({ organizationId: 'org_local_b' })), null);
+  });
+
+  it('lists and reads shipments for an organization member', async () => {
+    const res = await list(prisma());
     assert.equal(res.status, 200);
-    assert.equal((res.body.items as Array<{ id: string }>)[0]?.id, 'ship_1');
+    assert.equal((res.body.data as Array<{ id: string }>)[0]?.id, 'ship_1');
+    assert.equal((await load(prisma()))?.shipmentId, 'ship_1');
+  });
+
+  it('shows nothing to a user outside the organization', async () => {
+    assert.deepEqual((await list(prisma({ member: false }))).body.data, []);
+    assert.equal(await load(prisma({ member: false })), null);
   });
 });

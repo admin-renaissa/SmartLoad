@@ -408,14 +408,16 @@ export const renverseRoutes: FastifyPluginAsync = async (fastify) => {
     });
   });
 
-  fastify.get<{ Params: { entityType: string }; Querystring: { limit?: string } }>(
+  fastify.get<{ Params: { entityType: string }; Querystring: { page?: string; limit?: string; q?: string } }>(
     '/renverse/peer/v1/:entityType',
     async (req, reply) => {
       const result = await handlePeerListRequest({
         mode,
         authorization: String(req.headers.authorization || ''),
         entityType: req.params.entityType,
+        page: req.query?.page,
         limit: req.query?.limit,
+        q: req.query?.q,
         listProjections: async (opts) => {
           const store = await resolveStore(fastify);
           return listSmartloadPeerProjections({
