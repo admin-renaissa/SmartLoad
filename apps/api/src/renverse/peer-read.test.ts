@@ -4,7 +4,9 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import {
+  handlePeerListRequest,
   handlePeerReadRequest,
+  listSmartloadPeerProjections,
   loadSmartloadPeerProjection,
   peerScopeEntity,
   verifyPeerToken,
@@ -86,5 +88,34 @@ describe('peer-read', () => {
       findOrgByRenverseId: async () => ({ id: 'org_local_a' }),
     });
     assert.equal(row, null);
+  });
+
+  it('lists org-scoped shipments for peer discovery', async () => {
+    const res = await handlePeerListRequest({
+      mode: 'suite',
+      authorization: 'Bearer peer.jwt',
+      entityType: 'shipment',
+      verify: async () => ({
+        sub: 'u1',
+        org_id: 'org_a',
+        src_app: 'renbooks',
+        aud: 'smartload',
+        scope: 'read:shipment',
+        typ: 'renverse_peer',
+      }),
+      listProjections: (opts) =>
+        listSmartloadPeerProjections({
+          ...opts,
+          prisma: {
+            purchaseOrder: {
+              findMany: async () => [
+                { id: 'ship_1', poNumber: 'PO-1', status: 'DELIVERED', organizationId: 'org_a' },
+              ],
+            },
+          },
+        }),
+    });
+    assert.equal(res.status, 200);
+    assert.equal((res.body.items as Array<{ id: string }>)[0]?.id, 'ship_1');
   });
 });

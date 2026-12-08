@@ -9,7 +9,7 @@ import { appChat, appChatHubUrl, identityTokenFrom } from './issa-app-chat.js';
 import type { FastifyPluginAsync } from 'fastify';
 import { emitPodConfirmed } from './emit-pod-confirmed.js';
 import { emitLeadCaptured } from './emit-lead-captured.js';
-import { handlePeerReadRequest, loadSmartloadPeerProjection } from './peer-read.js';
+import { handlePeerListRequest, handlePeerReadRequest, listSmartloadPeerProjections, loadSmartloadPeerProjection } from './peer-read.js';
 import {
   createMemoryTenancyStore,
   createPrismaTenancyStore,
@@ -406,6 +406,33 @@ export const renverseRoutes: FastifyPluginAsync = async (fastify) => {
       organizationId: org.id,
       tallyMode: tallyMode(),
     });
+  });
+
+  fastify.get<{ Params: { entityType: string }; Querystring: { limit?: string } }>(
+    '/renverse/peer/v1/:entityType',
+    async (req, reply) => {
+      const result = await handlePeerListRequest({
+        mode,
+        authorization: String(req.headers.authorization || ''),
+        entityType: req.params.entityType,
+        limit: req.query?.limit,
+        listProjections: async (opts) => {
+          const store = await resolveStore(fastify);
+          return listSmartloadPeerProjections({
+            ...opts,
+            prisma: (fastify as any).prisma,
+            findOrgByRenverseId: (orgId) => store.findOrgByRenverseId(orgId),
+          });
+        },
+      });
+      return reply.code(result.status).send(result.body);
+    },
+  );
+  fastify.route({
+    method: ['POST', 'PUT', 'PATCH', 'DELETE'],
+    url: '/renverse/peer/v1/:entityType',
+    handler: async (_req, reply) =>
+      reply.code(405).send({ error: 'method_not_allowed' }),
   });
 
   fastify.get<{ Params: { entityType: string; id: string } }>(

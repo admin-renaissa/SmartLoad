@@ -180,3 +180,92 @@ export async function handlePeerReadRequest(input: {
     return { status: 401, body: { error: 'unauthorized' } };
   }
 }
+
+export async function listSmartloadPeerProjections(opts: {
+  entityType: string;
+  orgId: string;
+  limit?: unknown;
+  prisma?: {
+    purchaseOrder?: {
+      findMany?: (args: unknown) => Promise<
+        Array<{
+          id: string;
+          poNumber?: unknown;
+          status?: unknown;
+          organizationId?: string | null;
+          updatedAt?: Date;
+        }>
+      >;
+    };
+  };
+  findOrgByRenverseId?: (orgId: string) => Promise<{ id: string } | null>;
+}): Promise<Array<Record<string, unknown>> | null> {
+  if (opts.entityType !== 'shipment') return null;
+  const org = opts.findOrgByRenverseId ? await opts.findOrgByRenverseId(opts.orgId) : null;
+  const orgIds = [...new Set([opts.orgId, org?.id].filter((v): v is string => Boolean(v)))];
+  if (!orgIds.length) return [];
+  const take = Math.min(Math.max(Number(opts.limit) || 50, 1), 100);
+  const rows =
+    (await opts.prisma?.purchaseOrder?.findMany?.({
+      where: { organizationId: { in: orgIds } },
+      orderBy: { updatedAt: 'desc' },
+      take,
+    })) || [];
+  return rows.map((po) => ({
+    entityType: 'shipment',
+    id: po.id,
+    shipmentId: po.id,
+    title: po.poNumber ? `PO ${String(po.poNumber)}` : po.id,
+    poNumber: po.poNumber,
+    status: po.status,
+    organizationId: po.organizationId,
+    updatedAt: po.updatedAt instanceof Date ? po.updatedAt.toISOString() : undefined,
+  }));
+}
+
+export async function handlePeerListRequest(input: {
+  mode?: string;
+  authorization?: string;
+  entityType: string;
+  limit?: unknown;
+  issuer?: string;
+  audience?: string;
+  verify?: typeof verifyPeerToken;
+  listProjections?: (opts: {
+    entityType: string;
+    orgId: string;
+    limit?: unknown;
+  }) => Promise<Array<Record<string, unknown>> | null>;
+}): Promise<{ status: number; body: Record<string, unknown> }> {
+  const mode = String(input.mode || process.env.RENVERSE_MODE || 'standalone').toLowerCase();
+  if (mode !== 'suite') {
+    return { status: 404, body: { error: 'standalone' } };
+  }
+  const auth = String(input.authorization || '');
+  if (!auth.startsWith('Bearer ') || !auth.slice(7).trim()) {
+    return { status: 401, body: { error: 'unauthorized' } };
+  }
+  try {
+    const verify = input.verify || verifyPeerToken;
+    const claims = await verify(auth.slice(7), {
+      issuer: input.issuer || process.env.RENVERSE_OIDC_ISSUER || 'http://localhost:9100',
+      audience: input.audience || 'smartload',
+    });
+    const entity = peerScopeEntity(claims.scope);
+    if (entity !== input.entityType || entity !== 'shipment') {
+      return { status: 403, body: { error: 'scope_mismatch' } };
+    }
+    const list = input.listProjections || ((opts) => listSmartloadPeerProjections(opts));
+    const items = await list({
+      entityType: entity,
+      orgId: claims.org_id,
+      limit: input.limit,
+    });
+    if (!items) {
+      return { status: 404, body: { error: 'not_found' } };
+    }
+    return { status: 200, body: { items } };
+  } catch {
+    return { status: 401, body: { error: 'unauthorized' } };
+  }
+}
