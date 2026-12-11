@@ -30,6 +30,8 @@ type SmartloadPrisma = {
   orgMembership: {
     upsert: (args: unknown) => Promise<unknown>;
     updateMany: (args: unknown) => Promise<{ count: number }>;
+    deleteMany: (args: unknown) => Promise<{ count: number }>;
+    findUnique: (args: unknown) => Promise<{ role: string; renverseFloorRole: string | null } | null>;
   };
 };
 
@@ -167,20 +169,28 @@ export async function applyMembershipChanged(
   });
   if (!user) throw new Error(`user ${sub} not linked`);
 
-  if (action === 'removed') {
-    await prisma.orgMembership.updateMany({
+  if (action === 'removed' || action === 'deactivated') {
+    await prisma.user.update({ where: { id: user.id }, data: { isActive: false } });
+    await prisma.orgMembership.deleteMany({
       where: { organizationId: org.id, userId: user.id },
-      data: { role: 'OPERATOR' },
     });
     await markProcessed(prisma, envelope.id, envelope.type);
-    return { action: 'removed' };
+    return { action: action === 'deactivated' ? 'deactivated' : 'removed' };
   }
 
-  const suiteRole = payloadString(payload, ['suiteRole', 'role', 'roles']) || 'org_member';
-  const floor = suiteFloorToLocalRole(
-    payloadString(payload, ['suiteRole']) ||
-      (Array.isArray(payload.roles) ? String(payload.roles[0] || '') : suiteRole),
-  );
+  const suiteRole =
+    payloadString(payload, ['role', 'membershipRole', 'suiteRole']) ||
+    (Array.isArray(payload.roles) ? String(payload.roles[0] || '') : '') ||
+    'org_member';
+  const floor = suiteFloorToLocalRole(suiteRole);
+  const existing = await prisma.orgMembership.findUnique({
+    where: { organizationId_userId: { organizationId: org.id, userId: user.id } },
+    select: { role: true, renverseFloorRole: true },
+  });
+  const onFloor = !existing?.renverseFloorRole || existing.role === existing.renverseFloorRole;
+  if (action === 'reactivated' || action === 'added') {
+    await prisma.user.update({ where: { id: user.id }, data: { isActive: true } });
+  }
 
   await prisma.orgMembership.upsert({
     where: {
@@ -198,6 +208,8 @@ export async function applyMembershipChanged(
     },
     update: {
       renverseSuiteRole: suiteRole,
+      renverseFloorRole: floor,
+      ...(onFloor ? { role: floor } : {}),
     },
   });
 

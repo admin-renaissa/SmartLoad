@@ -4,6 +4,7 @@
  */
 import { createPublicKey, createVerify } from 'node:crypto';
 import { assertSameOrg } from './tenancy.js';
+import { excludeFieldsFromToken, redactPeerBody } from './peer-redact.js';
 
 export type PeerClaims = {
   sub: string;
@@ -42,14 +43,16 @@ async function verifyPeerTokenLocal(
   const exp = Number(payload.exp || 0);
   if (!exp || exp * 1000 < Date.now()) throw new Error('expired');
   const issuer = opts.issuer.replace(/\/$/, '');
-  if (payload.iss && String(payload.iss) !== issuer) throw new Error('iss_mismatch');
+  if (!payload.iss || String(payload.iss) !== issuer) throw new Error('iss_mismatch');
+  if (header.alg && header.alg !== 'RS256') throw new Error('alg_mismatch');
   const jwksUrl = opts.jwksUrl || `${issuer}/oauth/jwks`;
   const res = await fetch(jwksUrl);
   if (!res.ok) throw new Error('jwks_unavailable');
   const jwks = (await res.json()) as { keys?: Array<Record<string, unknown>> };
   const keys = jwks.keys || [];
-  const jwk = (header.kid ? keys.find((k) => k.kid === header.kid) : keys[0]) || keys[0];
-  if (!jwk) throw new Error('no_jwk');
+  if (!header.kid) throw new Error('unknown_kid');
+  const jwk = keys.find((k) => k.kid === header.kid);
+  if (!jwk) throw new Error('unknown_kid');
   const key = createPublicKey({ key: jwk as never, format: 'jwk' });
   const ok = createVerify('RSA-SHA256')
     .update(`${headerB64}.${payloadB64}`)
@@ -188,7 +191,7 @@ export async function handlePeerReadRequest(input: {
     if (!row) {
       return { status: 404, body: { error: 'not_found' } };
     }
-    return { status: 200, body: row };
+    return { status: 200, body: redactPeerBody(row as Record<string, unknown>, excludeFieldsFromToken(auth.slice(7))) };
   } catch {
     return { status: 401, body: { error: 'unauthorized' } };
   }
@@ -298,7 +301,9 @@ export async function handlePeerListRequest(input: {
       limit: input.limit,
       q: input.q,
     });
-    return result ? { status: 200, body: result } : { status: 404, body: { error: 'not_found' } };
+    return result
+      ? { status: 200, body: redactPeerBody(result as Record<string, unknown>, excludeFieldsFromToken(auth.slice(7))) }
+      : { status: 404, body: { error: 'not_found' } };
   } catch {
     return { status: 401, body: { error: 'unauthorized' } };
   }
