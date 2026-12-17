@@ -26,7 +26,31 @@ const queueDefaults = {
   removeOnFail: 200,
 };
 
+type NoopJob = { id: string };
+type NoopQueue = {
+  add: (..._args: unknown[]) => Promise<NoopJob>;
+  close: () => Promise<void>;
+};
+
+function createNoopQueue(name: string): NoopQueue {
+  return {
+    add: async () => ({ id: `noop-${name}` }),
+    close: async () => undefined,
+  };
+}
+
 const bullmqPluginImpl: FastifyPluginAsync = async (fastify) => {
+  if (!process.env.REDIS_URL) {
+    fastify.log.warn('REDIS_URL unset; BullMQ queues are no-op (jobs not persisted)');
+    fastify.decorate('queues', {
+      inventoryDeduction: createNoopQueue(QUEUES.INVENTORY_DEDUCTION) as unknown as Queue,
+      tallySync: createNoopQueue(QUEUES.TALLY_SYNC) as unknown as Queue,
+      podCreation: createNoopQueue(QUEUES.POD_CREATION) as unknown as Queue,
+      notifications: createNoopQueue(QUEUES.NOTIFICATIONS) as unknown as Queue,
+    });
+    return;
+  }
+
   const conn = connection();
   const inventoryDeduction = new Queue(QUEUES.INVENTORY_DEDUCTION, {
     connection: conn,

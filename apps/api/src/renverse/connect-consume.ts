@@ -7,6 +7,7 @@ import {
   type EventEnvelope,
 } from '@renverse/connect-sdk';
 import { isFlagEnabled } from '@renverse/auth-sdk';
+import { isServerlessIdlePreferred } from '../lib/serverless-idle.js';
 import {
   createPrismaTenancyStore,
   ensureOrgAndMembership,
@@ -335,12 +336,38 @@ export async function consumePendingEvents(
 }
 
 let consumeLoop: ReturnType<typeof setInterval> | null = null;
+let lastOnDemandConsumeAt = 0;
+
+/** Background poll interval when Serverless idle mode is off (keeps suite sync warm). */
+const CONSUME_POLL_MS = 5000;
+/** Min gap between on-demand consumes while traffic is active in Serverless idle mode. */
+const ON_DEMAND_CONSUME_MIN_MS = 30_000;
 
 export function startConsumeLoop(prisma: SmartloadPrisma): void {
   if (consumeLoop || !isFlagEnabled('renverse.connect.consume')) return;
+
+  // Continuous private-network / Connect polling prevents Railway Serverless sleep.
+  // In staging idle mode, consume only when request traffic is already awake.
+  if (isServerlessIdlePreferred()) {
+    return;
+  }
+
   consumeLoop = setInterval(() => {
     consumePendingEvents(prisma).catch(() => undefined);
-  }, 5000);
+  }, CONSUME_POLL_MS);
+}
+
+/**
+ * Request-driven Connect drain for Serverless idle environments.
+ * Safe to call often; internally debounced.
+ */
+export function consumeOnDemand(prisma: SmartloadPrisma): void {
+  if (!isFlagEnabled('renverse.connect.consume')) return;
+  if (!isServerlessIdlePreferred()) return;
+  const now = Date.now();
+  if (now - lastOnDemandConsumeAt < ON_DEMAND_CONSUME_MIN_MS) return;
+  lastOnDemandConsumeAt = now;
+  consumePendingEvents(prisma).catch(() => undefined);
 }
 
 export function stopConsumeLoop(): void {

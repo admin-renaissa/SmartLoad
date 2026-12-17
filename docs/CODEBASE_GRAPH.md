@@ -1,6 +1,6 @@
 # Codebase graph
 
-> Last updated: 2026-09-20 — provision-org + first-open no longer auto-creates a SmartLoad org  
+> Last updated: 2026-12-17 — staging Railway Serverless idle helpers (`serverless-idle`, Connect on-demand)  
 > Hub: RenVerse `docs/ECOSYSTEM_GRAPH.md`
 
 ## Suite bridge

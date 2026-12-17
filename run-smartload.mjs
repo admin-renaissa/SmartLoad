@@ -696,6 +696,20 @@ Next steps:
 // ─── COMMAND: start ───────────────────────────────────────────────────────────
 
 async function cmdStart() {
+  // Railway injects these on every deploy. The repo start script is `pnpm start`,
+  // so without this handoff the cloud container runs Vite, tsx watch, and Tally.
+  if (process.env.RAILWAY_PROJECT_ID || process.env.RAILWAY_ENVIRONMENT || process.env.RAILWAY_SERVICE_ID) {
+    const child = spawn(process.execPath, [join(PROJECT_ROOT, 'run-production.mjs')], {
+      cwd: PROJECT_ROOT,
+      env: process.env,
+      stdio: 'inherit',
+    });
+    const code = await new Promise((resolve) => {
+      child.on('exit', (exitCode) => resolve(exitCode ?? 1));
+    });
+    process.exit(code);
+  }
+
   banner();
   log.section('Starting SmartLoad');
   acquireLock();

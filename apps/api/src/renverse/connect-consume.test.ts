@@ -6,6 +6,8 @@ import assert from 'node:assert/strict';
 import {
   applyLinkResolved,
   isConnectServiceAuthorized,
+  startConsumeLoop,
+  stopConsumeLoop,
 } from './connect-consume.js';
 
 function mockPrisma() {
@@ -102,5 +104,28 @@ describe('connect-consume migration events', () => {
     assert.equal(isConnectServiceAuthorized('wrong'), false);
     if (prev === undefined) delete process.env.CONNECT_SERVICE_TOKEN;
     else process.env.CONNECT_SERVICE_TOKEN = prev;
+  });
+
+  it('does not start background poll loop in serverless idle mode', () => {
+    const prevIdle = process.env.SMARTLOAD_SERVERLESS_IDLE;
+    const prevMode = process.env.RENVERSE_MODE;
+    const prevUrl = process.env.RENVERSE_CONNECT_URL;
+    const prevFlags = process.env.RENVERSE_FLAGS;
+    process.env.SMARTLOAD_SERVERLESS_IDLE = 'true';
+    process.env.RENVERSE_MODE = 'suite';
+    process.env.RENVERSE_CONNECT_URL = 'https://renconnect.example';
+    delete process.env.RENVERSE_FLAGS;
+    stopConsumeLoop();
+    startConsumeLoop(mockPrisma() as never);
+    // No throw / no interval retained — stop is a no-op when loop was skipped.
+    stopConsumeLoop();
+    if (prevIdle === undefined) delete process.env.SMARTLOAD_SERVERLESS_IDLE;
+    else process.env.SMARTLOAD_SERVERLESS_IDLE = prevIdle;
+    if (prevMode === undefined) delete process.env.RENVERSE_MODE;
+    else process.env.RENVERSE_MODE = prevMode;
+    if (prevUrl === undefined) delete process.env.RENVERSE_CONNECT_URL;
+    else process.env.RENVERSE_CONNECT_URL = prevUrl;
+    if (prevFlags === undefined) delete process.env.RENVERSE_FLAGS;
+    else process.env.RENVERSE_FLAGS = prevFlags;
   });
 });

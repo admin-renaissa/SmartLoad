@@ -1,5 +1,6 @@
 import { hasAddon, isFlagEnabled, type AccessTokenClaims } from '@renverse/auth-sdk';
 import { createToolHost } from '@renverse/ai-sdk';
+import { isServerlessIdlePreferred } from '../lib/serverless-idle.js';
 import { SMARTLOAD_ISSA_PERSONA } from './issa-tools.js';
 
 export const SMARTLOAD_ISSA_TOOL_IDS = [
@@ -19,6 +20,10 @@ export function authorizeSmartloadIssaTool(ctx: {
 }
 
 export async function registerIssaHubOnBoot(): Promise<{ registered: boolean; reason?: string }> {
+  // Outbound Hub calls on every boot reset Railway Serverless idle timers.
+  if (isServerlessIdlePreferred()) {
+    return { registered: false, reason: 'serverless_idle' };
+  }
   if (!isFlagEnabled('renverse.issa')) {
     return { registered: false, reason: 'flag_off' };
   }

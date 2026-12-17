@@ -44,6 +44,7 @@ import {
   consumePendingEvents,
   isConnectServiceAuthorized,
   startConsumeLoop,
+  consumeOnDemand,
 } from './connect-consume.js';
 import {
   isAppDirectoryServiceAuthorized,
@@ -846,5 +847,9 @@ export const renverseRoutes: FastifyPluginAsync = async (fastify) => {
 
   if ((fastify as any).prisma) {
     startConsumeLoop((fastify as any).prisma);
+    // Staging Serverless: drain Connect only while handling real traffic (no 5s poll).
+    fastify.addHook('onRequest', async () => {
+      consumeOnDemand((fastify as any).prisma);
+    });
   }
 };

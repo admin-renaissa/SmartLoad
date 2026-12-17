@@ -1,8 +1,9 @@
 import { Worker, type Job } from 'bullmq';
-import { PrismaClient, NotificationChannel, NotificationStatus } from '@prisma/client';
+import { NotificationChannel, NotificationStatus } from '@prisma/client';
 import { QUEUES } from '@smartload/shared';
 import nodemailer from 'nodemailer';
 import axios from 'axios';
+import { prisma } from '../lib/prisma.js';
 import {
   getNotificationIntegrationStatus,
   getSmsChannel,
@@ -13,7 +14,6 @@ import {
 } from '../lib/notification-env.js';
 import { meterEmailSent } from '../renverse/job-meter.js';
 
-const prisma = new PrismaClient();
 const connection = {
   host: new URL(process.env.REDIS_URL || 'redis://localhost:6379').hostname,
   port: parseInt(new URL(process.env.REDIS_URL || 'redis://localhost:6379').port || '6379'),

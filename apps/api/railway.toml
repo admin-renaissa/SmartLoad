@@ -4,6 +4,5 @@ builder = "DOCKERFILE"
 dockerfilePath = "apps/api/Dockerfile"
 
 [deploy]
-healthcheckPath = "/health"
-healthcheckTimeout = 120
+# No continuous healthcheckPath — Railway Serverless needs quiet outbound idle to sleep.
 restartPolicyType = "ON_FAILURE"

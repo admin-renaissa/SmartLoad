@@ -11,6 +11,7 @@
   "scripts": {
     "setup": "node run-smartload.mjs setup",
     "start": "node run-smartload.mjs start",
+    "start:production": "node run-production.mjs",
     "stop": "node run-smartload.mjs stop",
     "restart": "node run-smartload.mjs restart",
     "clean": "node run-smartload.mjs clean",

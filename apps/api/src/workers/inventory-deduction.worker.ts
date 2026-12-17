@@ -1,11 +1,9 @@
 import { Worker, type Job } from 'bullmq';
-import { PrismaClient } from '@prisma/client';
 import Redis from 'ioredis';
 import { QUEUES } from '@smartload/shared';
+import { prisma } from '../lib/prisma.js';
 import { meterSessionJob } from '../renverse/job-meter.js';
 import { runInventoryDeductionForSession } from './inventory-deduction.processor.js';
-
-const prisma = new PrismaClient();
 const redisConnection = new Redis(process.env.REDIS_URL || 'redis://localhost:6379');
 
 const connection = {

@@ -1,0 +1,5 @@
+# Root Railpack services currently start with `pnpm start`, which launches the
+# local dev lifecycle manager. Pin the compiled production entrypoint instead.
+[deploy]
+startCommand = "node run-production.mjs"
+restartPolicyType = "ON_FAILURE"

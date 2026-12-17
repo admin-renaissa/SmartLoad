@@ -4,6 +4,9 @@ import { resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
 config({ path: resolve(dirname(fileURLToPath(import.meta.url)), '../../../.env') });
 
+import { installServerlessIdleProcessGuards } from './lib/serverless-idle.js';
+installServerlessIdleProcessGuards();
+
 import Fastify from 'fastify';
 import cors from '@fastify/cors';
 import helmet from '@fastify/helmet';
