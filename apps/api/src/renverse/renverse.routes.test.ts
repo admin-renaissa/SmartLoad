@@ -127,7 +127,7 @@ test('GET /renverse/identity/tenants returns catalog rows for a valid bearer', a
         },
       ],
     },
-  });
+  } as never);
   try {
     await app.register(renverseRoutes);
     const res = await app.inject({

@@ -43,5 +43,5 @@ test('resolves a foreign sid through IdMap', async () => {
 test('404 when a foreign sid is unmapped', async () => {
   const out = await resolveSmartloadSuiteOpen({ type: 'shipment', sid: 'ext_9', src: 'renovax' }, user, deps(), suite);
   assert.equal(out.status, 404);
-  if (out.status !== 200) assert.equal(out.error, 'unmapped');
+  if (out.status === 404) assert.equal(out.error, 'unmapped');
 });
