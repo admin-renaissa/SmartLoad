@@ -7,6 +7,7 @@
 import { Readable } from 'node:stream';
 import { appChat, appChatHubUrl, identityTokenFrom } from './issa-app-chat.js';
 import type { FastifyPluginAsync } from 'fastify';
+import fp from 'fastify-plugin';
 import { emitPodConfirmed } from './emit-pod-confirmed.js';
 import { emitLeadCaptured } from './emit-lead-captured.js';
 import { handlePeerListRequest, handlePeerReadRequest, listSmartloadPeerProjections, loadSmartloadPeerProjection } from './peer-read.js';
@@ -93,7 +94,7 @@ async function resolveStore(fastify: any): Promise<TenancyStore> {
   return memoryStore;
 }
 
-export const renverseRoutes: FastifyPluginAsync = async (fastify) => {
+const renverseRoutesPlugin: FastifyPluginAsync = async (fastify) => {
   process.env.RENVERSE_APP_KEY = process.env.RENVERSE_APP_KEY || 'smartload';
   const mode = process.env.RENVERSE_MODE || 'standalone';
   const tallyMode = () => process.env.SMARTLOAD_TALLY_MODE || 'onprem';
@@ -715,6 +716,21 @@ export const renverseRoutes: FastifyPluginAsync = async (fastify) => {
 
   const middie = (await import('@fastify/middie')).default;
   await fastify.register(middie);
+  fastify.use((req: any, res: any, next: () => void) => {
+    if (typeof res.status !== 'function') {
+      res.status = (code: number) => {
+        res.statusCode = code;
+        return res;
+      };
+    }
+    if (typeof res.json !== 'function') {
+      res.json = (body: unknown) => {
+        if (!res.getHeader?.('content-type')) res.setHeader('content-type', 'application/json; charset=utf-8');
+        res.end(JSON.stringify(body));
+      };
+    }
+    next();
+  });
 
   const port = process.env.PORT || '9461';
   const oidcConfig = {
@@ -942,3 +958,6 @@ export const renverseRoutes: FastifyPluginAsync = async (fastify) => {
     });
   }
 };
+
+/** Break encapsulation so Express ISSA/OIDC middleware sees `/issa/tools` on the root host. */
+export const renverseRoutes = fp(renverseRoutesPlugin, { name: 'smartload-renverse' });

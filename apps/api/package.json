@@ -28,7 +28,7 @@
     "@fastify/multipart": "^8.3.0",
     "@fastify/rate-limit": "^9.1.0",
     "@prisma/client": "^5.22.0",
-    "@renverse/ai-sdk": "file:../../../../packages/ai-sdk",
+    "@renverse/ai-sdk": "file:../../packages/ai-sdk",
     "@renverse/auth-sdk": "file:../../packages/auth-sdk",
     "@renverse/connect-sdk": "file:../../packages/connect-sdk",
     "@renverse/suite-oidc-adapter": "file:../../packages/suite-oidc-adapter",

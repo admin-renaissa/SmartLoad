@@ -97,6 +97,19 @@ test('in-app ISSA project view forwards the record query under the server app ke
   }
 });
 
+test('POST /issa/tools without a token is mounted in suite mode', async () => {
+  await withMode('suite', async () => {
+    const app = Fastify({ logger: false });
+    await app.register(renverseRoutes);
+    const res = await app.inject({
+      method: 'POST',
+      url: '/issa/tools/smartload.shipment.get',
+    });
+    assert.equal(res.statusCode, 401);
+    await app.close();
+  });
+});
+
 test('GET /renverse/identity/tenant-users rejects a missing bearer', async () => {
   const prev = process.env.APP_DIRECTORY_SERVICE_TOKEN;
   process.env.APP_DIRECTORY_SERVICE_TOKEN = 'dir-token';
