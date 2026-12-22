@@ -7,6 +7,7 @@ import { LoadingSpinner } from './components/ui/LoadingSpinner.tsx';
 // Public pages
 const LoginPage = lazy(() => import('./pages/login/LoginPage.tsx'));
 const PODPage = lazy(() => import('./pages/pod/PODPage.tsx'));
+const SuiteOpenPage = lazy(() => import('./pages/suite/SuiteOpenPage.tsx'));
 
 // Protected pages
 const DashboardPage = lazy(() => import('./pages/dashboard/DashboardPage.tsx'));
@@ -70,6 +71,7 @@ export default function App() {
           {/* Public routes */}
           <Route path="/login" element={<PublicRoute><LoginPage /></PublicRoute>} />
           <Route path="/pod/:token" element={<PODPage />} />
+          <Route path="/suite/open" element={<SuiteOpenPage />} />
 
           {/* Scan routes — full screen, no app chrome */}
           <Route path="/scan" element={<ProtectedRoute><ScanSessionSelectPage /></ProtectedRoute>} />

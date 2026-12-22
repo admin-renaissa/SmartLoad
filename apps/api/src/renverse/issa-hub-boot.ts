@@ -40,7 +40,7 @@ export async function registerIssaHubOnBoot(): Promise<{ registered: boolean; re
   const host = createToolHost({
     baseUrl: hub,
     getServiceToken: () => process.env.ISSA_SERVICE_TOKEN || 'dev-issa-token',
-    toolTokenSecret: process.env.ISSA_TOOL_TOKEN_SECRET || 'dev-issa-tool-secret',
+    toolTokenSecret: process.env.ISSA_TOOL_TOKEN_SECRET || process.env.RENVERSE_ISSA_TOOL_HMAC_SECRET || 'dev-issa-tool-secret',
     issuer: process.env.RENVERSE_ISSA_URL || hub,
   });
 

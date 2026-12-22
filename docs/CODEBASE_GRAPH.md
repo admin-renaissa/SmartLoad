@@ -61,7 +61,7 @@
 
 | type | Native route |
 |------|----------------|
-| `shipment` | `/suite/open?type=shipment` → shipment / POD view |
+| `shipment` | `/suite/open?type=shipment` → `/app/orders/:id` after org-scoped resolve |
 
 ### Bans (this app)
 

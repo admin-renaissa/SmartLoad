@@ -175,7 +175,8 @@ function isApiPath(urlPath) {
     urlPath.startsWith('/health?') ||
     urlPath.startsWith('/api') ||
     urlPath.startsWith('/renverse') ||
-    urlPath.startsWith('/socket.io')
+    urlPath.startsWith('/socket.io') ||
+    urlPath.startsWith('/issa')
   );
 }
 

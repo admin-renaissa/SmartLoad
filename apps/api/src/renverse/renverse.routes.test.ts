@@ -96,3 +96,51 @@ test('in-app ISSA project view forwards the record query under the server app ke
     else process.env.RENVERSE_ISSA_HUB_URL = prev.url;
   }
 });
+
+test('GET /renverse/identity/tenant-users rejects a missing bearer', async () => {
+  const prev = process.env.APP_DIRECTORY_SERVICE_TOKEN;
+  process.env.APP_DIRECTORY_SERVICE_TOKEN = 'dir-token';
+  const app = Fastify({ logger: false });
+  try {
+    await app.register(renverseRoutes);
+    const res = await app.inject({ method: 'GET', url: '/renverse/identity/tenant-users?externalTenantId=org_1' });
+    assert.equal(res.statusCode, 401);
+    assert.equal(res.json().error, 'unauthorized');
+  } finally {
+    await app.close();
+    if (prev === undefined) delete process.env.APP_DIRECTORY_SERVICE_TOKEN;
+    else process.env.APP_DIRECTORY_SERVICE_TOKEN = prev;
+  }
+});
+
+test('GET /renverse/identity/tenants returns catalog rows for a valid bearer', async () => {
+  const prev = process.env.APP_DIRECTORY_SERVICE_TOKEN;
+  process.env.APP_DIRECTORY_SERVICE_TOKEN = 'dir-token';
+  const app = Fastify({ logger: false });
+  app.decorate('prisma', {
+    organization: {
+      findMany: async () => [
+        {
+          id: 'org_local',
+          name: 'Acme',
+          memberships: [{ role: 'ADMIN', user: { id: 'usr_1', email: 'Ada@Acme.com', name: 'Ada' } }],
+        },
+      ],
+    },
+  });
+  try {
+    await app.register(renverseRoutes);
+    const res = await app.inject({
+      method: 'GET',
+      url: '/renverse/identity/tenants',
+      headers: { authorization: 'Bearer dir-token' },
+    });
+    assert.equal(res.statusCode, 200);
+    assert.equal(res.json().items[0].externalTenantId, 'org_local');
+    assert.equal(res.json().items[0].users[0].email, 'ada@acme.com');
+  } finally {
+    await app.close();
+    if (prev === undefined) delete process.env.APP_DIRECTORY_SERVICE_TOKEN;
+    else process.env.APP_DIRECTORY_SERVICE_TOKEN = prev;
+  }
+});

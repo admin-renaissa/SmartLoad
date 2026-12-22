@@ -47,10 +47,14 @@ import {
   consumeOnDemand,
 } from './connect-consume.js';
 import {
+  appDirectoryServiceToken,
   isAppDirectoryServiceAuthorized,
+  listTenantUsers,
+  listTenants,
   lookupOrgsByName,
   lookupTenantsByEmail,
 } from './app-directory.js';
+import { resolveConnectIdMap, resolveSmartloadSuiteOpen } from './suite-open.js';
 
 type AccessTokenClaims = {
   sub: string;
@@ -134,6 +138,36 @@ export const renverseRoutes: FastifyPluginAsync = async (fastify) => {
     );
   }
 
+  fastify.get('/renverse/suite/open', {
+    preHandler: (fastify as any).requireAuth,
+  }, async (req, reply) => {
+    const q = req.query as { type?: string; sid?: string; src?: string; orgId?: string };
+    const user = (req as any).user as { userId?: string; organizationId?: string } | undefined;
+    const organizationId = String((req as any).org?.organizationId || user?.organizationId || '');
+    const prisma = (fastify as any).prisma;
+    const out = await resolveSmartloadSuiteOpen(
+      q,
+      user?.userId ? { userId: user.userId, organizationId } : null,
+      {
+        findOrder: async (id, orgId) =>
+          prisma?.purchaseOrder?.findFirst?.({
+            where: { id, organizationId: orgId },
+            select: { id: true },
+          }) ?? null,
+        orgRenverseId: async (orgId) => {
+          const row = await prisma?.organization?.findFirst?.({
+            where: { id: orgId },
+            select: { renverseOrgId: true },
+          });
+          return row?.renverseOrgId ?? null;
+        },
+        resolveIdMap: (mapQ) => resolveConnectIdMap(mapQ),
+      },
+    );
+    if (out.status === 200) return reply.send({ redirect: out.redirect });
+    return reply.code(out.status).send({ error: out.error });
+  });
+
   fastify.get('/renverse/status', async (req, reply) => {
     const orgId =
       typeof (req.query as { orgId?: string }).orgId === 'string'
@@ -194,6 +228,9 @@ export const renverseRoutes: FastifyPluginAsync = async (fastify) => {
   fastify.get('/renverse/identity/lookup-by-email', async (req, reply) => {
     const auth = String(req.headers.authorization || '');
     const presented = auth.startsWith('Bearer ') ? auth.slice(7) : '';
+    if (!appDirectoryServiceToken()) {
+      return reply.code(503).send({ error: 'directory_service_token_not_configured' });
+    }
     if (!isAppDirectoryServiceAuthorized(presented)) {
       return reply.code(401).send({ error: 'unauthorized' });
     }
@@ -213,13 +250,16 @@ export const renverseRoutes: FastifyPluginAsync = async (fastify) => {
       return reply.send({ matches });
     } catch (e) {
       fastify.log.warn({ err: e }, '[renverse] identity lookup-by-email failed');
-      return reply.send({ matches: [] });
+      return reply.code(502).send({ error: 'lookup_failed' });
     }
   });
 
   fastify.get('/renverse/identity/lookup-by-org', async (req, reply) => {
     const auth = String(req.headers.authorization || '');
     const presented = auth.startsWith('Bearer ') ? auth.slice(7) : '';
+    if (!appDirectoryServiceToken()) {
+      return reply.code(503).send({ error: 'directory_service_token_not_configured' });
+    }
     if (!isAppDirectoryServiceAuthorized(presented)) {
       return reply.code(401).send({ error: 'unauthorized' });
     }
@@ -236,13 +276,62 @@ export const renverseRoutes: FastifyPluginAsync = async (fastify) => {
       return reply.send({ matches });
     } catch (e) {
       fastify.log.warn({ err: e }, '[renverse] identity lookup-by-org failed');
-      return reply.send({ matches: [] });
+      return reply.code(502).send({ error: 'lookup_failed' });
+    }
+  });
+
+  fastify.get('/renverse/identity/tenant-users', async (req, reply) => {
+    const auth = String(req.headers.authorization || '');
+    const presented = auth.startsWith('Bearer ') ? auth.slice(7) : '';
+    if (!appDirectoryServiceToken()) {
+      return reply.code(503).send({ error: 'directory_service_token_not_configured' });
+    }
+    if (!isAppDirectoryServiceAuthorized(presented)) {
+      return reply.code(401).send({ error: 'unauthorized' });
+    }
+    const externalTenantId =
+      typeof (req.query as { externalTenantId?: string }).externalTenantId === 'string'
+        ? String((req.query as { externalTenantId?: string }).externalTenantId).trim()
+        : '';
+    const prisma = (fastify as any).prisma;
+    if (!prisma) return reply.code(503).send({ error: 'lookup_unavailable' });
+    try {
+      return reply.send({ users: await listTenantUsers(prisma, externalTenantId) });
+    } catch (e) {
+      fastify.log.warn({ err: e }, '[renverse] identity tenant-users failed');
+      return reply.code(502).send({ error: 'lookup_failed' });
+    }
+  });
+
+  fastify.get('/renverse/identity/tenants', async (req, reply) => {
+    const auth = String(req.headers.authorization || '');
+    const presented = auth.startsWith('Bearer ') ? auth.slice(7) : '';
+    if (!appDirectoryServiceToken()) {
+      return reply.code(503).send({ error: 'directory_service_token_not_configured' });
+    }
+    if (!isAppDirectoryServiceAuthorized(presented)) {
+      return reply.code(401).send({ error: 'unauthorized' });
+    }
+    const prisma = (fastify as any).prisma;
+    if (!prisma) return reply.code(503).send({ error: 'lookup_unavailable' });
+    const cursor =
+      typeof (req.query as { cursor?: string }).cursor === 'string'
+        ? String((req.query as { cursor?: string }).cursor)
+        : '';
+    try {
+      return reply.send(await listTenants(prisma, cursor));
+    } catch (e) {
+      fastify.log.warn({ err: e }, '[renverse] identity tenants failed');
+      return reply.code(502).send({ error: 'lookup_failed' });
     }
   });
 
   fastify.post('/renverse/identity/provision-org', async (req, reply) => {
     const auth = String(req.headers.authorization || '');
     const presented = auth.startsWith('Bearer ') ? auth.slice(7) : '';
+    if (!appDirectoryServiceToken()) {
+      return reply.code(503).send({ error: 'directory_service_token_not_configured' });
+    }
     if (!isAppDirectoryServiceAuthorized(presented)) {
       return reply.code(401).send({ error: 'unauthorized' });
     }
@@ -748,7 +837,7 @@ export const renverseRoutes: FastifyPluginAsync = async (fastify) => {
   (fastify as any).use(expressRouter);
 
   if (pkgs.createIssaToolRouter) {
-    const toolSecret = process.env.ISSA_TOOL_TOKEN_SECRET || 'dev-issa-tool-secret';
+    const toolSecret = process.env.ISSA_TOOL_TOKEN_SECRET || process.env.RENVERSE_ISSA_TOOL_HMAC_SECRET || 'dev-issa-tool-secret';
     const issaUrl = process.env.RENVERSE_ISSA_URL || 'http://localhost:9120';
     const handlers = createSmartloadIssaHandlers({
       canRead: (ctx) => authorizeSmartloadIssaTool(ctx),
